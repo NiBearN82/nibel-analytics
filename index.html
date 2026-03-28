@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>尼貝爾 Nibel ch. — YouTube 數據分析報表 2026</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root {
+  --brand: #51A8DD;
+  --brand-dim: rgba(81,168,221,0.15);
+  --brand-glow: rgba(81,168,221,0.35);
+  --bg: #0d0f14;
+  --bg2: #141720;
+  --bg3: #1c2030;
+  --bg4: #242840;
+  --border: rgba(255,255,255,0.07);
+  --border2: rgba(81,168,221,0.25);
+  --text: #e8eaf0;
+  --text2: #8b90a0;
+  --text3: #555a6e;
+  --green: #3dd68c;
+  --red: #f06060;
+  --amber: #f0a840;
+  --purple: #9b87f5;
+  --teal: #38c4b0;
+  --radius: 12px;
+  --radius-sm: 8px;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:'Noto Sans TC',sans-serif;font-size:14px;line-height:1.6}
+
+/* NAV */
+nav{position:sticky;top:0;z-index:100;background:rgba(13,15,20,0.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);padding:0 24px;display:flex;align-items:center;gap:4px;height:52px;overflow-x:auto;white-space:nowrap}
+nav .logo{font-size:13px;font-weight:700;color:var(--brand);margin-right:20px;flex-shrink:0;letter-spacing:.05em}
+nav a{color:var(--text2);text-decoration:none;font-size:12px;padding:6px 12px;border-radius:6px;transition:all .2s;flex-shrink:0}
+nav a:hover,nav a.active{color:var(--brand);background:var(--brand-dim)}
+
+/* HEADER */
+.page-header{padding:48px 24px 32px;background:linear-gradient(180deg,rgba(81,168,221,0.06) 0%,transparent 100%);border-bottom:1px solid var(--border);position:relative;overflow:hidden}
+.page-header::before{content:'';position:absolute;top:-60px;right:-40px;width:300px;height:300px;background:radial-gradient(circle,rgba(81,168,221,0.1) 0%,transparent 70%);pointer-events:none}
+.header-meta{font-size:11px;color:var(--text3);font-family:'DM Mono',monospace;letter-spacing:.05em;margin-bottom:8px}
+.header-title{font-size:28px;font-weight:700;color:var(--text);letter-spacing:-.02em;margin-bottom:4px}
+.header-sub{font-size:13px;color:var(--text2)}
+.header-badge{display:inline-block;background:var(--brand-dim);border:1px solid var(--border2);color:var(--brand);font-size:11px;padding:3px 10px;border-radius:20px;margin-top:10px;font-family:'DM Mono',monospace}
+
+/* MAIN */
+main{max-width:1200px;margin:0 auto;padding:32px 24px;display:grid;gap:28px}
+section{display:grid;gap:16px}
+.section-label{font-size:11px;font-weight:500;color:var(--brand);letter-spacing:.12em;text-transform:uppercase;display:flex;align-items:center;gap:8px}
+.section-label::after{content:'';flex:1;height:1px;background:var(--border)}
+
+/* KPI GRID */
+.kpi-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+.kpi{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:18px 16px;position:relative;overflow:hidden;transition:border-color .2s}
+.kpi:hover{border-color:var(--border2)}
+.kpi::before{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;background:var(--brand-dim)}
+.kpi.accent::before{background:var(--brand)}
+.kpi-label{font-size:11px;color:var(--text3);letter-spacing:.04em;margin-bottom:8px}
+.kpi-val{font-size:24px;font-weight:700;color:var(--text);font-family:'DM Mono',monospace;letter-spacing:-.02em}
+.kpi-val span{font-size:13px;font-weight:400;color:var(--text2);margin-left:3px}
+.kpi-sub{font-size:11px;color:var(--text3);margin-top:5px}
+.kpi-badge{display:inline-block;font-size:10px;padding:2px 7px;border-radius:10px;margin-top:6px;font-family:'DM Mono',monospace}
+.kpi-badge.up{background:rgba(61,214,140,0.12);color:var(--green)}
+.kpi-badge.down{background:rgba(240,96,96,0.12);color:var(--red)}
+
+/* CHART CARDS */
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:20px}
+.card-title{font-size:13px;font-weight:500;color:var(--text);margin-bottom:4px}
+.card-sub{font-size:11px;color:var(--text3);margin-bottom:16px}
+.chart-wrap{position:relative;width:100%}
+
+/* GRID LAYOUTS */
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+.grid-32{display:grid;grid-template-columns:3fr 2fr;gap:16px}
+.grid-23{display:grid;grid-template-columns:2fr 3fr;gap:16px}
+
+/* LEGEND */
+.legend{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:12px}
+.legend-item{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--text2)}
+.legend-dot{width:8px;height:8px;border-radius:2px;flex-shrink:0}
+
+/* TABLE */
+.data-table{width:100%;border-collapse:collapse;font-size:12px}
+.data-table th{text-align:left;color:var(--text3);font-weight:500;padding:8px 12px;border-bottom:1px solid var(--border);font-size:11px;letter-spacing:.04em}
+.data-table td{padding:9px 12px;border-bottom:1px solid rgba(255,255,255,0.03);color:var(--text)}
+.data-table tr:hover td{background:rgba(255,255,255,0.02)}
+.data-table .num{font-family:'DM Mono',monospace;text-align:right;color:var(--text2)}
+.data-table .tag{display:inline-block;font-size:10px;padding:2px 7px;border-radius:10px;font-family:'DM Mono',monospace}
+.tag-shorts{background:rgba(155,135,245,0.15);color:var(--purple)}
+.tag-music{background:rgba(81,168,221,0.15);color:var(--brand)}
+.tag-live{background:rgba(56,196,176,0.15);color:var(--teal)}
+.tag-other{background:rgba(139,144,160,0.1);color:var(--text2)}
+.tag-game{background:rgba(240,168,64,0.15);color:var(--amber)}
+
+/* STAT ROWS */
+.stat-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border)}
+.stat-row:last-child{border-bottom:none}
+.stat-label{font-size:12px;color:var(--text2)}
+.stat-val{font-size:13px;font-weight:500;color:var(--text);font-family:'DM Mono',monospace}
+.stat-bar{height:4px;background:var(--bg3);border-radius:2px;margin-top:4px;overflow:hidden}
+.stat-bar-fill{height:100%;border-radius:2px;background:var(--brand)}
+
+/* INSIGHT BOXES */
+.insight-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.insight{background:var(--bg3);border-left:2px solid var(--brand);border-radius:0 var(--radius-sm) var(--radius-sm) 0;padding:12px 14px;font-size:12px;color:var(--text2);line-height:1.65}
+.insight b{color:var(--text);font-weight:500}
+.insight.warn{border-left-color:var(--amber)}
+.insight.good{border-left-color:var(--green)}
+.insight.danger{border-left-color:var(--red)}
+
+/* MILESTONE */
+.milestone-row{display:flex;align-items:center;gap:16px;padding:12px 0;border-bottom:1px solid var(--border)}
+.milestone-row:last-child{border-bottom:none}
+.milestone-target{font-size:16px;font-weight:700;color:var(--brand);font-family:'DM Mono',monospace;min-width:64px}
+.milestone-info{flex:1}
+.milestone-date{font-size:12px;color:var(--text);margin-bottom:2px}
+.milestone-dist{font-size:11px;color:var(--text3)}
+.milestone-bar{width:120px;height:4px;background:var(--bg3);border-radius:2px;overflow:hidden}
+.milestone-bar-fill{height:100%;background:var(--brand);border-radius:2px}
+
+/* KEYWORD TAGS */
+.kw-grid{display:flex;flex-wrap:wrap;gap:6px}
+.kw-tag{background:var(--bg3);border:1px solid var(--border);color:var(--text2);font-size:11px;padding:5px 10px;border-radius:6px;display:flex;align-items:center;gap:6px;font-family:'DM Mono',monospace}
+.kw-count{color:var(--brand);font-weight:500}
+
+/* FOOTER */
+footer{text-align:center;padding:32px 24px;color:var(--text3);font-size:11px;border-top:1px solid var(--border);font-family:'DM Mono',monospace}
+
+/* RESPONSIVE */
+@media(max-width:900px){
+  .kpi-grid{grid-template-columns:repeat(3,1fr)}
+  .grid-2,.grid-3,.grid-32,.grid-23{grid-template-columns:1fr}
+}
+@media(max-width:600px){
+  .kpi-grid{grid-template-columns:repeat(2,1fr)}
+  .insight-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="logo">🎭 NIBEL ANALYTICS</div>
+  <a href="#overview">總覽</a>
+  <a href="#trend">月度趨勢</a>
+  <a href="#audience">受眾分析</a>
+  <a href="#traffic">流量來源</a>
+  <a href="#videos">影片表現</a>
+  <a href="#revenue">收益</a>
+  <a href="#members">會員</a>
+  <a href="#potential">成長潛力</a>
+</nav>
+
+<!-- HEADER -->
+<div class="page-header">
+  <div class="header-meta">YOUTUBE ANALYTICS REPORT · 數據截至 2026-03-28</div>
+  <div class="header-title">尼貝爾 Nibel ch. 頻道數據分析報表</div>
+  <div class="header-sub">@尼貝爾nibel · 建立於 2024-07-03 · 台灣 VTuber</div>
+  <div class="header-badge">近12個月：2025-03-28 ~ 2026-03-28</div>
+</div>
+
+<main>
+
+<!-- ====== 1. OVERVIEW KPIs ====== -->
+<section id="overview">
+  <div class="section-label">頻道總覽</div>
+  <div class="kpi-grid">
+    <div class="kpi accent">
+      <div class="kpi-label">訂閱人數</div>
+      <div class="kpi-val">13,157</div>
+      <div class="kpi-sub">建立以來累積</div>
+      <div class="kpi-badge up">+13,157 淨增</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">總觀看次數</div>
+      <div class="kpi-val">799,069</div>
+      <div class="kpi-sub">互動觀看 402,459</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">總觀看時間</div>
+      <div class="kpi-val">30,490<span>h</span></div>
+      <div class="kpi-sub">均長 4:30 / 次</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">總預估收益</div>
+      <div class="kpi-val">221,977<span>TWD</span></div>
+      <div class="kpi-sub">USD 6,937 · 超聊為主</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">影片總數</div>
+      <div class="kpi-val">369</div>
+      <div class="kpi-sub">Shorts / 直播 / 一般</div>
+    </div>
+  </div>
+  <div class="kpi-grid">
+    <div class="kpi">
+      <div class="kpi-label">按讚次數</div>
+      <div class="kpi-val">50,223</div>
+      <div class="kpi-sub">按讚率 6.12%（極優）</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">分享次數</div>
+      <div class="kpi-val">2,771</div>
+      <div class="kpi-sub">自然病毒傳播</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">會員人數</div>
+      <div class="kpi-val">221</div>
+      <div class="kpi-sub">定期付費 217 人</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">近6月 vs 前6月 觀看</div>
+      <div class="kpi-val">+27.8<span>%</span></div>
+      <div class="kpi-badge up">📈 穩健成長</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">近6月 vs 前6月 訂閱</div>
+      <div class="kpi-val">-65.0<span>%</span></div>
+      <div class="kpi-badge down">📉 下滑待改善</div>
+    </div>
+  </div>
+</section>
+
+<!-- ====== 2. MONTHLY TREND ====== -->
+<section id="trend">
+  <div class="section-label">月度趨勢</div>
+  <div class="card">
+    <div class="card-title">月度觀看次數 & 訂閱淨增（2024.12 — 2026.03）</div>
+    <div class="card-sub">灰/藍柱 = 互動觀看 / 總觀看；橙線 = 淨增訂閱（右軸）</div>
+    <div class="legend">
+      <div class="legend-item"><div class="legend-dot" style="background:#51A8DD"></div>總觀看次數</div>
+      <div class="legend-item"><div class="legend-dot" style="background:rgba(81,168,221,0.4)"></div>互動觀看</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#f0a840;border-radius:50%"></div>淨增訂閱（右軸）</div>
+    </div>
+    <div class="chart-wrap" style="height:260px"><canvas id="cTrend"></canvas></div>
+  </div>
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">月度訂閱得失詳情</div>
+      <div class="card-sub">獲得 vs 流失訂閱，及流失率變化</div>
+      <div class="chart-wrap" style="height:200px"><canvas id="cSubLoss"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">月度廣告收益（USD）</div>
+      <div class="card-sub">2025.07 起啟動營利，CPM 約 USD 1.96–2.45</div>
+      <div class="chart-wrap" style="height:200px"><canvas id="cRevMonth"></canvas></div>
+    </div>
+  </div>
+</section>
+
+<!-- ====== 3. AUDIENCE ====== -->
+<section id="audience">
+  <div class="section-label">受眾分析</div>
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">年齡 × 性別分佈</div>
+      <div class="card-sub">女性佔比 81.5%，核心受眾 25–44 歲女性</div>
+      <div class="chart-wrap" style="height:230px"><canvas id="cAge"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">觀眾地理位置</div>
+      <div class="card-sub">台灣主場，日本為第二大市場</div>
+      <div style="padding-top:8px">
+        <div class="stat-row">
+          <div>
+            <div class="stat-label">🇹🇼 台灣</div>
+            <div class="stat-bar"><div class="stat-bar-fill" style="width:93.12%"></div></div>
+          </div>
+          <div class="stat-val">688,594</div>
+        </div>
+        <div class="stat-row">
+          <div>
+            <div class="stat-label">🇯🇵 日本</div>
+            <div class="stat-bar"><div class="stat-bar-fill" style="width:5.7%;background:#9b87f5"></div></div>
+          </div>
+          <div class="stat-val">42,130</div>
+        </div>
+        <div class="stat-row">
+          <div>
+            <div class="stat-label">🇭🇰 香港</div>
+            <div class="stat-bar"><div class="stat-bar-fill" style="width:0.56%;background:#3dd68c"></div></div>
+          </div>
+          <div class="stat-val">4,170</div>
+        </div>
+        <div class="stat-row">
+          <div>
+            <div class="stat-label">🇲🇾 馬來西亞</div>
+            <div class="stat-bar"><div class="stat-bar-fill" style="width:0.31%;background:#f0a840"></div></div>
+          </div>
+          <div class="stat-val">2,315</div>
+        </div>
+        <div class="stat-row">
+          <div>
+            <div class="stat-label">🇰🇷 韓國</div>
+            <div class="stat-bar"><div class="stat-bar-fill" style="width:0.18%;background:#38c4b0"></div></div>
+          </div>
+          <div class="stat-val">1,334</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">裝置類型</div>
+      <div class="card-sub">手機壓倒性主導，縮圖需手機首優先</div>
+      <div class="chart-wrap" style="height:190px"><canvas id="cDevice"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">訂閱者 vs 非訂閱者 觀看行為</div>
+      <div class="card-sub">訂閱者看 9:51，非訂閱者僅 1:31</div>
+      <div style="padding-top:8px">
+        <div class="stat-row">
+          <div>
+            <div class="stat-label" style="color:var(--brand)">✅ 已訂閱觀眾</div>
+            <div style="font-size:11px;color:var(--text3);margin-top:2px">觀看次數 207,943 次（26%）</div>
+          </div>
+          <div>
+            <div class="stat-val" style="color:var(--brand)">9:51</div>
+            <div style="font-size:10px;color:var(--text3);text-align:right">平均時長</div>
+          </div>
+        </div>
+        <div style="background:var(--bg3);border-radius:6px;height:28px;display:flex;overflow:hidden;margin:10px 0">
+          <div style="width:26%;background:var(--brand);opacity:.7;display:flex;align-items:center;justify-content:center;font-size:10px;color:white;font-weight:500">26%</div>
+          <div style="flex:1;background:var(--bg4);display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--text3)">74% 非訂閱</div>
+        </div>
+        <div class="stat-row">
+          <div>
+            <div class="stat-label">❌ 非訂閱觀眾</div>
+            <div style="font-size:11px;color:var(--text3);margin-top:2px">觀看次數 578,803 次（74%）</div>
+          </div>
+          <div>
+            <div class="stat-val">1:31</div>
+            <div style="font-size:10px;color:var(--text3);text-align:right">平均時長</div>
+          </div>
+        </div>
+        <div class="insight" style="margin-top:14px">
+          訂閱者的<b>觀看時長是非訂閱者的 6.5 倍</b>，充分體現核心哈尼的高黏著度。非訂閱者短視的特性指向大量廣告與 Shorts 流量。
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">月度新觀眾 vs 回訪觀眾比例變化</div>
+    <div class="card-sub">從成長期（新觀眾主導）轉為成熟期（回訪主導）</div>
+    <div class="chart-wrap" style="height:200px"><canvas id="cNewReturn"></canvas></div>
+  </div>
+</section>
+
+<!-- ====== 4. TRAFFIC ====== -->
+<section id="traffic">
+  <div class="section-label">流量來源分析</div>
+  <div class="grid-32">
+    <div class="card">
+      <div class="card-title">流量來源結構（依觀看次數）</div>
+      <div class="card-sub">廣告流量過半，有機觸及仍有成長空間</div>
+      <div class="legend" id="trafficLegend"></div>
+      <div class="chart-wrap" style="height:230px"><canvas id="cTraffic"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">各來源質量比較</div>
+      <div class="card-sub">平均觀看時長（秒）</div>
+      <div class="chart-wrap" style="height:230px"><canvas id="cTrafficQuality"></canvas></div>
+    </div>
+  </div>
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">外部流量來源 Top 10</div>
+      <div class="card-sub">Twitter/X 為最大外部引流平台</div>
+      <div class="chart-wrap" style="height:200px"><canvas id="cExternal"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">搜尋關鍵字 Top 25</div>
+      <div class="card-sub">品牌字搜尋強，顯示有機辨識度</div>
+      <div class="kw-grid" style="padding-top:4px" id="kwGrid"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ====== 5. VIDEOS ====== -->
+<section id="videos">
+  <div class="section-label">影片表現分析</div>
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">影片類型觀看次數分佈</div>
+      <div class="card-sub">Shorts 量最大，「其他」（直播等）收益最高</div>
+      <div class="chart-wrap" style="height:190px"><canvas id="cTypeViews"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">影片類型 CPM 效益比較</div>
+      <div class="card-sub">廣告收益 / 觀看次數比</div>
+      <div style="padding-top:12px">
+        <div class="stat-row">
+          <div class="stat-label"><span class="tag tag-other">其他/直播</span></div>
+          <div>
+            <div class="stat-val" style="color:var(--green)">$0.0426 / 觀看</div>
+            <div style="font-size:10px;color:var(--text3)">預估收益 USD 1,998 · 46,936 觀看</div>
+          </div>
+        </div>
+        <div class="stat-row">
+          <div class="stat-label"><span class="tag tag-music">音樂/翻唱</span></div>
+          <div>
+            <div class="stat-val" style="color:var(--brand)">$0.0069 / 觀看</div>
+            <div style="font-size:10px;color:var(--text3)">預估收益 USD 486 · 70,440 觀看</div>
+          </div>
+        </div>
+        <div class="stat-row">
+          <div class="stat-label"><span class="tag tag-game">遊戲實況</span></div>
+          <div>
+            <div class="stat-val" style="color:var(--amber)">$0.0173 / 觀看</div>
+            <div style="font-size:10px;color:var(--text3)">預估收益 USD 107 · 6,154 觀看</div>
+          </div>
+        </div>
+        <div class="stat-row">
+          <div class="stat-label"><span class="tag tag-shorts">Shorts</span></div>
+          <div>
+            <div class="stat-val" style="color:var(--text3)">$0.0000 / 觀看</div>
+            <div style="font-size:10px;color:var(--text3)">觀看 605,543 · 廣告未開放</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Top 15 影片觀看次數排行</div>
+    <div class="card-sub">近12個月，依觀看次數排序</div>
+    <div style="overflow-x:auto;margin-top:8px">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>影片標題（縮）</th>
+          <th>類型</th>
+          <th style="text-align:right">觀看</th>
+          <th style="text-align:right">按讚率</th>
+          <th style="text-align:right">帶訂閱</th>
+          <th style="text-align:right">收益 USD</th>
+        </tr>
+      </thead>
+      <tbody id="topVideosTbody"></tbody>
+    </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Top 10 收益影片</div>
+    <div class="card-sub">按預估收益（USD）排序，含廣告收益</div>
+    <div style="overflow-x:auto;margin-top:8px">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>影片標題（縮）</th>
+          <th style="text-align:right">預估收益 TWD</th>
+          <th style="text-align:right">廣告曝光</th>
+          <th style="text-align:right">CPM USD</th>
+        </tr>
+      </thead>
+      <tbody id="topRevTbody"></tbody>
+    </table>
+    </div>
+  </div>
+</section>
+
+<!-- ====== 6. REVENUE ====== -->
+<section id="revenue">
+  <div class="section-label">收益分析</div>
+  <div class="kpi-grid">
+    <div class="kpi accent">
+      <div class="kpi-label">超聊 / 超級留言</div>
+      <div class="kpi-val">207,804<span>TWD</span></div>
+      <div class="kpi-sub">佔總收益 97.3%</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">廣告收益（AdSense）</div>
+      <div class="kpi-val">18,498<span>TWD/月均</span></div>
+      <div class="kpi-sub">CPM ≈ USD 2.2–2.45</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">月均廣告收益</div>
+      <div class="kpi-val">USD 578</div>
+      <div class="kpi-sub">近9個月平均</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">月淨利（保守估算）</div>
+      <div class="kpi-val">1,998<span>TWD</span></div>
+      <div class="kpi-sub">收入低 - 支出高</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">月淨利（樂觀估算）</div>
+      <div class="kpi-val">39,798<span>TWD</span></div>
+      <div class="kpi-sub">含業配 / 周邊</div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">月收益結構（TWD）— 廣告 vs 超聊</div>
+    <div class="card-sub">超聊為主力，廣告收益穩步成長中</div>
+    <div class="legend">
+      <div class="legend-item"><div class="legend-dot" style="background:#f0a840"></div>超聊/Super Chat（TWD）</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#51A8DD"></div>廣告收益（TWD）</div>
+    </div>
+    <div class="chart-wrap" style="height:220px"><canvas id="cRevStack"></canvas></div>
+  </div>
+  <div class="insight-grid">
+    <div class="insight good"><b>超聊結構健康</b><br>超聊 207,804 TWD 顯示核心哈尼的付費意願強，是台灣中小型 VTuber 中的優質指標。</div>
+    <div class="insight"><b>廣告 CPM 持續上升</b><br>從 2025.07 的 USD 1.96 升至 2026.03 的 USD 2.22，受眾質量正在提升中。</div>
+    <div class="insight warn"><b>11月超聊異常高峰</b><br>2025.11 超聊達 34,850 TWD，遠超其他月份，可能有特別活動（生日？企劃？）帶動。</div>
+    <div class="insight"><b>月收入多元化空間</b><br>估算業配行情 3,000–15,000 TWD/次，若每月一次即可大幅提升總收入結構。</div>
+  </div>
+</section>
+
+<!-- ====== 7. MEMBERS ====== -->
+<section id="members">
+  <div class="section-label">會員分析</div>
+  <div class="grid-32">
+    <div class="card">
+      <div class="card-title">會員等級分佈（現況 221 人）</div>
+      <div class="card-sub">開放日期：2025.07.10　歷史峰值：320 人</div>
+      <div style="padding-top:12px">
+        <div style="display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border)">
+          <div style="width:40px;height:40px;border-radius:50%;background:rgba(81,168,221,0.15);border:1px solid var(--border2);display:flex;align-items:center;justify-content:center;font-size:16px">🐝</div>
+          <div style="flex:1">
+            <div style="font-size:13px;font-weight:500;color:var(--text)">新人哈尼 Lv.7.5</div>
+            <div style="height:5px;background:var(--bg3);border-radius:3px;margin-top:6px;overflow:hidden"><div style="width:87.8%;height:100%;background:var(--brand);border-radius:3px"></div></div>
+          </div>
+          <div style="text-align:right">
+            <div style="font-size:20px;font-weight:700;color:var(--brand);font-family:'DM Mono',monospace">194</div>
+            <div style="font-size:10px;color:var(--text3)">87.8%</div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border)">
+          <div style="width:40px;height:40px;border-radius:50%;background:rgba(155,135,245,0.15);border:1px solid rgba(155,135,245,0.3);display:flex;align-items:center;justify-content:center;font-size:16px">✨</div>
+          <div style="flex:1">
+            <div style="font-size:13px;font-weight:500;color:var(--text)">魔法哈尼 Lv.30</div>
+            <div style="height:5px;background:var(--bg3);border-radius:3px;margin-top:6px;overflow:hidden"><div style="width:9%;height:100%;background:var(--purple);border-radius:3px"></div></div>
+          </div>
+          <div style="text-align:right">
+            <div style="font-size:20px;font-weight:700;color:var(--purple);font-family:'DM Mono',monospace">20</div>
+            <div style="font-size:10px;color:var(--text3)">9.0%</div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;padding:12px 0">
+          <div style="width:40px;height:40px;border-radius:50%;background:rgba(240,168,64,0.15);border:1px solid rgba(240,168,64,0.3);display:flex;align-items:center;justify-content:center;font-size:16px">👑</div>
+          <div style="flex:1">
+            <div style="font-size:13px;font-weight:500;color:var(--text)">聖光哈尼 Lv.100</div>
+            <div style="height:5px;background:var(--bg3);border-radius:3px;margin-top:6px;overflow:hidden"><div style="width:3.2%;height:100%;background:var(--amber);border-radius:3px"></div></div>
+          </div>
+          <div style="text-align:right">
+            <div style="font-size:20px;font-weight:700;color:var(--amber);font-family:'DM Mono',monospace">7</div>
+            <div style="font-size:10px;color:var(--text3)">3.2%</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">會員數據摘要</div>
+      <div style="padding-top:8px">
+        <div class="stat-row"><div class="stat-label">定期付費率</div><div class="stat-val" style="color:var(--green)">98.2%</div></div>
+        <div class="stat-row"><div class="stat-label">累計新進會員</div><div class="stat-val">1,806</div></div>
+        <div class="stat-row"><div class="stat-label">累計流失會員</div><div class="stat-val" style="color:var(--red)">1,585</div></div>
+        <div class="stat-row"><div class="stat-label">整體流失率</div><div class="stat-val" style="color:var(--amber)">87.8%</div></div>
+        <div class="stat-row"><div class="stat-label">歷史峰值</div><div class="stat-val" style="color:var(--brand)">320 人（2025.07.10）</div></div>
+        <div class="stat-row"><div class="stat-label">會員功能開放日</div><div class="stat-val">2025.07.10</div></div>
+      </div>
+      <div class="insight warn" style="margin-top:14px">
+        <b>高流失率警訊</b><br>從峰值 320 降至 221，流失率 87.8% 偏高。建議強化會員限定福利差異化，降低取消誘因。
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ====== 8. GROWTH POTENTIAL ====== -->
+<section id="potential">
+  <div class="section-label">成長潛力與里程碑預測</div>
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">訂閱里程碑預測</div>
+      <div class="card-sub">基於近6個月平均月增 +621 人</div>
+      <div style="padding-top:8px">
+        <div class="milestone-row">
+          <div class="milestone-target">1.5萬</div>
+          <div class="milestone-info">
+            <div class="milestone-date">預計 2026年07月（約 4 個月）</div>
+            <div class="milestone-dist">距離 1,900 人</div>
+          </div>
+          <div class="milestone-bar"><div class="milestone-bar-fill" style="width:87%"></div></div>
+        </div>
+        <div class="milestone-row">
+          <div class="milestone-target">2萬</div>
+          <div class="milestone-info">
+            <div class="milestone-date">預計 2027年03月（約 12 個月）</div>
+            <div class="milestone-dist">距離 6,900 人</div>
+          </div>
+          <div class="milestone-bar"><div class="milestone-bar-fill" style="width:65%"></div></div>
+        </div>
+        <div class="milestone-row">
+          <div class="milestone-target">3萬</div>
+          <div class="milestone-info">
+            <div class="milestone-date">預計 2028年07月（約 28 個月）</div>
+            <div class="milestone-dist">距離 16,900 人</div>
+          </div>
+          <div class="milestone-bar"><div class="milestone-bar-fill" style="width:43%"></div></div>
+        </div>
+        <div class="milestone-row">
+          <div class="milestone-target" style="color:var(--amber)">5萬</div>
+          <div class="milestone-info">
+            <div class="milestone-date">預計 2031年03月（約 60 個月）</div>
+            <div class="milestone-dist">距離 36,900 人</div>
+          </div>
+          <div class="milestone-bar"><div class="milestone-bar-fill" style="width:26%;background:var(--amber)"></div></div>
+        </div>
+        <div class="milestone-row">
+          <div class="milestone-target" style="color:var(--text3)">銀盾</div>
+          <div class="milestone-info">
+            <div class="milestone-date">預計 2037年09月（約 140 個月）</div>
+            <div class="milestone-dist">距離 86,900 人</div>
+          </div>
+          <div class="milestone-bar"><div class="milestone-bar-fill" style="width:13%;background:var(--text3)"></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">機會分析 & 策略建議</div>
+      <div style="display:grid;gap:8px;padding-top:4px">
+        <div class="insight good">
+          <b>🎵 音樂/翻唱——高潛力</b><br>
+          翻唱影片平均觀看遠高於其他類型，BLINK GONE 系列表現優異。建議提高高品質翻唱頻率，尤其短翻唱 + 長版雙發策略。
+        </div>
+        <div class="insight">
+          <b>📱 Shorts 策略——待開發</b><br>
+          Shorts 推薦流量佔 14.92%，但僅靠現有 Shorts 導流效率低。建議製作更多直播精華 Shorts，用短片引流至長直播。
+        </div>
+        <div class="insight">
+          <b>🔍 SEO 優化——中等潛力</b><br>
+          搜尋流量佔比 1.17%，「尼貝爾」品牌字搜尋 1,672 次。建議在標題加入更多可搜索關鍵字（如「台灣VTuber + 話題」）。
+        </div>
+        <div class="insight warn">
+          <b>🌐 跨平台引流——待加強</b><br>
+          Twitter 外部引流 3,384 次是最大外部來源，但 Discord、Plurk 流量仍有提升空間。建議固定社群發文節奏。
+        </div>
+        <div class="insight">
+          <b>🎙️ Podcast 延伸——藍海</b><br>
+          播放清單觀看時間 355 小時，平均留存率高達 19.2%，可考慮延伸至 Spotify 擴大受眾。
+        </div>
+        <div class="insight danger">
+          <b>⚠️ 2026 訂閱流失警訊</b><br>
+          1–2 月流失率 71–74%，為全期最高。新觀眾佔比跌至 32–35%，廣告投放可能需要調整或增加有機觸及策略。
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  尼貝爾 Nibel ch. YouTube Analytics Report · 數據範圍 2024-07-03 ~ 2026-03-28 · 由 Claude 生成分析 · 僅供內部參考
+</footer>
+
+<script>
+const BRAND = '#51A8DD';
+const BRAND_DIM = 'rgba(81,168,221,0.4)';
+const GRID = 'rgba(255,255,255,0.04)';
+const TEXT2 = '#8b90a0';
+const GREEN = '#3dd68c';
+const AMBER = '#f0a840';
+const RED = '#f06060';
+const PURPLE = '#9b87f5';
+const TEAL = '#38c4b0';
+
+Chart.defaults.color = TEXT2;
+Chart.defaults.font.family = "'DM Mono', monospace";
+Chart.defaults.font.size = 11;
+
+const axOpts = (stacked=false) => ({
+  x: { grid:{display:false}, border:{display:false}, ticks:{maxRotation:45, font:{size:10}} },
+  y: { grid:{color:GRID}, border:{display:false}, stacked, ticks:{font:{size:10}} }
+});
+
+/* 1. MONTHLY TREND */
+const trendMonths = ['24.12','25.01','25.02','25.03','25.04','25.05','25.06','25.07','25.08','25.09','25.10','25.11','25.12','26.01','26.02','26.03'];
+const totalViews = [784,5348,1239,7803,87669,58219,73787,44136,45515,34456,131211,39572,192249,12968,10713,52812];
+const ivViews   = [784,5348,1239,6843,61050,43169,59205,34649,33131,25131,37489,23727,36104,11630,9992,12968];
+const netSubs   = [73,689,229,475,2791,2534,1383,1015,540,374,876,149,1192,35,32,557];
+
+new Chart(document.getElementById('cTrend'),{
+  data:{labels:trendMonths,datasets:[
+    {type:'bar',label:'總觀看',data:totalViews,backgroundColor:BRAND_DIM,borderRadius:3,yAxisID:'y'},
+    {type:'bar',label:'互動觀看',data:ivViews,backgroundColor:BRAND,borderRadius:3,yAxisID:'y'},
+    {type:'line',label:'淨增訂閱',data:netSubs,borderColor:AMBER,backgroundColor:'rgba(240,168,64,0.08)',borderWidth:2,pointRadius:3,pointBackgroundColor:AMBER,tension:.3,yAxisID:'y2',fill:true}
+  ]},
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+    scales:{
+      y:{...axOpts().y, position:'left', ticks:{...axOpts().y.ticks, callback:v=>v>=1000?(v/1000).toFixed(0)+'k':v}},
+      y2:{grid:{drawOnChartArea:false},border:{display:false},position:'right', ticks:{font:{size:10}}},
+      x:axOpts().x
+    }
+  }
+});
+
+/* 2. SUB LOSS */
+const gainSubs = [84,779,335,639,3230,3187,1652,1413,701,480,1062,247,1456,124,123,716];
+const lossSubs = [11,90,51,115,439,653,269,398,161,106,186,98,264,89,91,159];
+new Chart(document.getElementById('cSubLoss'),{
+  type:'bar',
+  data:{labels:trendMonths,datasets:[
+    {label:'獲得訂閱',data:gainSubs,backgroundColor:GREEN+'99',borderRadius:2,stack:'s'},
+    {label:'流失訂閱',data:lossSubs.map(v=>-v),backgroundColor:RED+'99',borderRadius:2,stack:'s'}
+  ]},
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+    scales:{x:axOpts().x, y:{grid:{color:GRID},border:{display:false},ticks:{font:{size:10},callback:v=>Math.abs(v)}}}
+  }
+});
+
+/* 3. REV MONTH */
+const revMonths = ['25.07','25.08','25.09','25.10','25.11','25.12','26.01','26.02','26.03'];
+const revUSD = [1267.37,606.40,757.20,608.01,1177.22,541.07,758.31,685.14,536.07];
+new Chart(document.getElementById('cRevMonth'),{
+  type:'bar',
+  data:{labels:revMonths,datasets:[{label:'月收益 USD',data:revUSD,backgroundColor:AMBER+'bb',borderRadius:4,borderSkipped:false}]},
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:axOpts().x,y:axOpts().y}}
+});
+
+/* 4. AGE/GENDER */
+const ageLabels = ['13-17','18-24','25-34','35-44','45-54','55-64','65+'];
+const femData = [0.9,8.2,41.2,27.1,2.4,0.6,1.1];
+const maleData = [0.5,3.8,7.8,3.5,1.7,0.5,0.7];
+new Chart(document.getElementById('cAge'),{
+  type:'bar',
+  data:{labels:ageLabels,datasets:[
+    {label:'女性',data:femData,backgroundColor:BRAND+'cc',borderRadius:3,stack:'s'},
+    {label:'男性',data:maleData,backgroundColor:PURPLE+'cc',borderRadius:3,stack:'s'}
+  ]},
+  options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',
+    plugins:{legend:{display:true,position:'top',labels:{font:{size:10},boxWidth:8,color:TEXT2}}},
+    scales:{x:{grid:{color:GRID},border:{display:false},ticks:{font:{size:10},callback:v=>v+'%'}}, y:{grid:{display:false},border:{display:false},ticks:{font:{size:10}}}}
+  }
+});
+
+/* 5. DEVICE */
+new Chart(document.getElementById('cDevice'),{
+  type:'doughnut',
+  data:{labels:['手機 77.1%','電腦 17.9%','平板 4.4%','電視 0.6%'],datasets:[{
+    data:[77.08,17.91,4.40,0.61],
+    backgroundColor:[BRAND,PURPLE,TEAL,AMBER],
+    borderWidth:2, borderColor:'#141720'
+  }]},
+  options:{responsive:true,maintainAspectRatio:false,cutout:'60%',
+    plugins:{legend:{position:'right',labels:{font:{size:10},color:TEXT2,boxWidth:8,padding:8}}}}
+});
+
+/* 6. NEW vs RETURN */
+const nrMonths = ['25.04','25.05','25.06','25.07','25.08','25.09','25.10','25.11','25.12','26.01','26.02','26.03'];
+const newPct   = [71,77,50,53,49,47,53,42,52,35,32,48];
+const retPct   = [29,23,50,47,51,53,47,58,48,65,68,52];
+new Chart(document.getElementById('cNewReturn'),{
+  type:'bar',
+  data:{labels:nrMonths,datasets:[
+    {label:'新觀眾 %',data:newPct,backgroundColor:BRAND+'aa',borderRadius:2,stack:'s'},
+    {label:'回訪 %',data:retPct,backgroundColor:GREEN+'aa',borderRadius:2,stack:'s'}
+  ]},
+  options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:true,position:'top',labels:{font:{size:10},boxWidth:8,color:TEXT2}}},
+    scales:{x:axOpts().x,y:{max:100,grid:{color:GRID},border:{display:false},ticks:{font:{size:10},callback:v=>v+'%'}}}
+  }
+});
+
+/* 7. TRAFFIC DONUT */
+const trafficSrc = ['廣告 52.3%','Shorts推薦 14.9%','頻道頁面 12.1%','訂閱動態 11.1%','其他 9.6%'];
+const trafficData = [411816,117396,95394,87434,74836];
+const trafficColors = [BRAND,PURPLE,TEAL,AMBER,GREEN];
+const tLegend = document.getElementById('trafficLegend');
+trafficSrc.forEach((l,i)=>{
+  tLegend.innerHTML += `<div class="legend-item"><div class="legend-dot" style="background:${trafficColors[i]}"></div>${l}</div>`;
+});
+new Chart(document.getElementById('cTraffic'),{
+  type:'doughnut',
+  data:{labels:trafficSrc,datasets:[{data:trafficData,backgroundColor:trafficColors,borderWidth:2,borderColor:'#141720'}]},
+  options:{responsive:true,maintainAspectRatio:false,cutout:'62%',plugins:{legend:{display:false}}}
+});
+
+/* 8. TRAFFIC QUALITY (avg duration sec) */
+new Chart(document.getElementById('cTrafficQuality'),{
+  type:'bar',
+  data:{labels:['直播重導向','其他/通知','訂閱動態','推薦影片','頻道頁面','搜尋','外部連結','廣告','Shorts推薦'],
+    datasets:[{
+      label:'平均觀看時長（秒）',
+      data:[1701,985,623,626,267,288,293,31,25],
+      backgroundColor:[TEAL,GREEN,BRAND,BRAND,PURPLE,AMBER,TEAL,RED,RED+'77'],
+      borderRadius:4
+    }]
+  },
+  options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',
+    plugins:{legend:{display:false}},
+    scales:{x:{grid:{color:GRID},border:{display:false},ticks:{font:{size:9}}},y:{grid:{display:false},border:{display:false},ticks:{font:{size:10}}}}
+  }
+});
+
+/* 9. EXTERNAL */
+new Chart(document.getElementById('cExternal'),{
+  type:'bar',
+  data:{labels:['Twitter/X','Plurk','Instagram','Google Search','Discord','YouTube','Naver','Facebook','foriio','Discord.com'],
+    datasets:[{label:'觀看次數',data:[3384,495,412,469,238,175,135,80,61,103],backgroundColor:BRAND+'99',borderRadius:3}]
+  },
+  options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',
+    plugins:{legend:{display:false}},
+    scales:{x:{grid:{color:GRID},border:{display:false},ticks:{font:{size:9}}},y:{grid:{display:false},border:{display:false},ticks:{font:{size:10}}}}
+  }
+});
+
+/* 10. KEYWORDS */
+const kwData = [
+  ['尼貝爾',1672],['知道了',593],['聖誕餅',133],['我也是活生生的人',98],['天上飛',70],
+  ['跳樓機',69],['偽顔 歌ってみた',58],['跳樓機 vtuber',56],['劇上',52],['國語朗讀',35],
+  ['頑皮老闆喝不醉',34],['歌回',31],['劇上 歌ってみた',29],['天黑黑',27],['台v',26],
+  ['我也是活生生的人啊',23],['bright purity',21],['瞬き',21],['vtuber',19],['你的孩子不是你的孩子',19],
+  ['ずっといっしょ',18],['台灣vtuber',17],['悪魔の子 歌ってみた',17],['莉莉周她說',17],['your idol cover',16]
+];
+const kwGrid = document.getElementById('kwGrid');
+kwData.forEach(([kw,cnt])=>{
+  kwGrid.innerHTML += `<div class="kw-tag">${kw} <span class="kw-count">${cnt}</span></div>`;
+});
+
+/* 11. VIDEO TYPE VIEWS */
+new Chart(document.getElementById('cTypeViews'),{
+  type:'doughnut',
+  data:{labels:['Shorts (76.7%)','音樂/翻唱 (8.9%)','其他/直播 (5.9%)','遊戲實況 (0.8%)'],
+    datasets:[{data:[605543,70440,46936,6154],backgroundColor:[PURPLE,BRAND,TEAL,AMBER],borderWidth:2,borderColor:'#141720'}]
+  },
+  options:{responsive:true,maintainAspectRatio:false,cutout:'55%',
+    plugins:{legend:{position:'right',labels:{font:{size:10},color:TEXT2,boxWidth:8,padding:8}}}
+  }
+});
+
+/* 12. TOP VIDEOS TABLE */
+const topVids = [
+  ['天上飛 / 李承鉉 Cover','Shorts',180132,2.17,29,0],
+  ['跳樓機 / lbi利比 Cover','Shorts',54783,9.55,62,0],
+  ['廁所裡撐竿跳（直播精華）','Shorts',49226,1.48,8,0],
+  ['BLINK GONE Short','Shorts',28083,0.93,0,0],
+  ['たぶん YOASOBI 歌ってみた','音樂/翻唱',15808,2.34,67,0],
+  ['BLINK GONE Full Cover','音樂/翻唱',15658,1.56,13,24.65],
+  ['妄想感傷代償聯盟 Shorts','Shorts',15291,1.79,5,0.13],
+  ['勇氣 恐怖遊戲精華','Shorts',12236,2.22,5,0],
+  ['モニタリング DECO*27 Shorts','Shorts',9437,1.74,6,0.12],
+  ['炎 LiSA 歌ってみた','音樂/翻唱',9338,1.34,9,0],
+  ['天黑黑 孫燕姿 Cover','Shorts',9124,1.64,3,0],
+  ['恐怖油膩遊戲（精華）','Shorts',8530,9.05,10,0.17],
+  ['當V一個月 精華','Shorts',7838,8.31,12,0.15],
+  ['瞬き Back number 歌ってみた','音樂/翻唱',7204,3.15,42,0],
+  ['bunnygirl AKASAKI Shorts','Shorts',6994,14.56,17,0],
+];
+const tagMap = {'Shorts':'tag-shorts','音樂/翻唱':'tag-music','其他':'tag-other','遊戲實況':'tag-game'};
+const tbody = document.getElementById('topVideosTbody');
+topVids.forEach(([title,type,views,like,sub,rev],i)=>{
+  tbody.innerHTML += `<tr>
+    <td style="color:var(--text3)">${i+1}</td>
+    <td>${title}</td>
+    <td><span class="tag ${tagMap[type]||'tag-other'}">${type}</span></td>
+    <td class="num">${views.toLocaleString()}</td>
+    <td class="num">${like.toFixed(2)}%</td>
+    <td class="num">${sub}</td>
+    <td class="num">${rev>0?'$'+rev.toFixed(2):'—'}</td>
+  </tr>`;
+});
+
+/* 13. TOP REVENUE VIDEOS */
+const topRevVids = [
+  ['哈們 Heaven 收益化直播','jLaxZAWmzhM',41935,1.73,1310.48],
+  ['誕生日配信 Say尼快樂','VT0RCMGmPH4',10372,1.63,324.12],
+  ['健康步道歌回','FOyX-_ETi04',5205,1.96,162.65],
+  ['日本伴手禮雜談','mi2hR5hS5J4',4514,2.36,141.05],
+  ['KFiesta 韓流歌回','X5PV6qwmyLs',0,0,127.46],
+  ['台語歌回','gE6Dfubr_Hg',3834,4.66,119.80],
+  ['雙人台詞回 EP2 凱利斯','lpqrj_0bM-k',2619,1.70,81.83],
+  ['一個人唱歌 歌回','Sd4nyWpvd98',2616,2.16,81.75],
+  ['雙人台詞回 EP1 安戈洛','Lp1qs6RjLEY',2560,1.58,80.00],
+  ['週三來辯 英雄時代','ypzO2xUHbLs',2096,4.75,65.50],
+];
+const tbody2 = document.getElementById('topRevTbody');
+topRevVids.forEach(([title,id,imp,cpm,rev],i)=>{
+  const twd = Math.round(rev*32);
+  tbody2.innerHTML += `<tr>
+    <td style="color:var(--text3)">${i+1}</td>
+    <td>${title}</td>
+    <td class="num" style="color:var(--amber)">TWD ${twd.toLocaleString()}</td>
+    <td class="num">${imp>0?imp.toLocaleString():'—'}</td>
+    <td class="num">${cpm>0?'$'+cpm.toFixed(2):'—'}</td>
+  </tr>`;
+});
+
+/* 14. REV STACK */
+const revStackM = ['25.07','25.08','25.09','25.10','25.11','25.12','26.01','26.02','26.03'];
+const superChat = [36931,17766,22388,17968,34850,16070,23476,21112,17244];
+const adRevTWD  = [289+40556-36931, 421+19405-17766, 588+24230-22388, 623+19456-17968, 1793+37671-34850, 878+17314-16070, 438+24266-23476, 455+21924-21112, 382+17154-17244].map(v=>Math.max(0,v));
+new Chart(document.getElementById('cRevStack'),{
+  type:'bar',
+  data:{labels:revStackM,datasets:[
+    {label:'超聊（TWD）',data:superChat,backgroundColor:AMBER+'bb',borderRadius:3,stack:'s'},
+    {label:'廣告（TWD）',data:adRevTWD,backgroundColor:BRAND+'99',borderRadius:3,stack:'s'}
+  ]},
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,position:'top',labels:{font:{size:10},boxWidth:8,color:TEXT2}}},
+    scales:{x:axOpts().x,y:{grid:{color:GRID},border:{display:false},ticks:{font:{size:10},callback:v=>v>=1000?(v/1000).toFixed(0)+'k':v},stacked:true}}
+  }
+});
+
+/* NAV ACTIVE ON SCROLL */
+const sections = document.querySelectorAll('section[id]');
+const navLinks = document.querySelectorAll('nav a');
+window.addEventListener('scroll',()=>{
+  let cur='';
+  sections.forEach(s=>{if(window.scrollY>=s.offsetTop-80)cur=s.id});
+  navLinks.forEach(a=>{a.classList.toggle('active',a.getAttribute('href')==='#'+cur)});
+});
+</script>
+</body>
+</html>
