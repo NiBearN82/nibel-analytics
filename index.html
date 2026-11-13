@@ -1,0 +1,1422 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="cafe24hr｜咖啡廳打工人的一天：免費的 3D 網頁遊戲，當一天咖啡師、SSV、CS 或店長。">
+<title>cafe24hr｜咖啡廳打工人的一天</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+TC:wght@400;700;900&display=swap">
+<style>
+/* Layout: desktop-first, stream-friendly. 16:9 stage carries everything a viewer needs (HUD on top, dialogue overlaid at the bottom, big type). Single committed look: a café before dawn, warm wood and amber. */
+:root{
+  --bg:#1e3932; --panel:#17302a; --panel2:#244a40; --line:#3a6a5a;
+  --fg:#f1f8f6; --muted:#9fc4b6; --accent:#d4e9e2; --accent2:#00a862; --green:#00754a;
+  --ok:#8fd19e; --bad:#e8716a; --info:#9bd3ff;
+  --font-ui:'Noto Sans TC',system-ui,-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;
+  --font-px:'DotGothic16','Noto Sans TC',monospace;
+  --fs:1.45rem;        /* dialogue size: 直播大字 */
+  --fs-choice:1.25rem;
+  --fs-hud:1.1rem;
+  color-scheme:dark;
+}
+:root[data-fs="xl"]{--fs:1.8rem;--fs-choice:1.5rem;--fs-hud:1.3rem}
+:root[data-fs="m"]{--fs:1.15rem;--fs-choice:1.05rem;--fs-hud:.95rem}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--font-ui);line-height:1.5}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+button{font-family:inherit;font-size:1rem;cursor:pointer}
+#app{max-width:1280px;margin:0 auto;padding-block:12px;padding-inline:16px;display:flex;flex-direction:column;gap:12px;min-height:100%}
+.screen[hidden]{display:none!important}
+.logo{font-family:var(--font-px);font-size:3rem;line-height:1;letter-spacing:.02em;margin:0}
+.logo em{font-style:normal;color:var(--accent2)}
+.sub{color:var(--muted);margin:4px 0 0;font-size:1.1rem}
+.ticker{font-family:var(--font-px);font-size:.95rem;color:var(--accent);background:var(--panel);border:1px solid var(--line);padding:6px 10px;border-radius:4px;display:inline-block;letter-spacing:.06em}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:14px}
+.card h2{font-size:.95rem;margin:0;color:var(--muted);text-transform:uppercase;letter-spacing:.1em}
+label.field{display:flex;flex-direction:column;gap:6px;font-weight:700}
+input[type=text]{background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:1.1rem;font-family:inherit;max-width:360px}
+input[type=text]:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn{background:var(--accent2);color:#06130f;border:0;border-radius:8px;padding:12px 20px;font-weight:700;font-size:1.1rem}
+.btn.ghost{background:transparent;color:var(--fg);border:1px solid var(--line)}
+.btn:active{transform:translateY(1px)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.howto{color:var(--muted);font-size:.95rem;margin:0}
+.foot{color:var(--muted);font-size:.85rem;margin:0}
+.foot a{color:var(--accent)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:760px){.two{grid-template-columns:1fr}}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{background:var(--panel2);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:8px 14px;font-size:1rem}
+.seg button[aria-pressed=true]{background:var(--accent2);color:#06130f;border-color:var(--accent2);font-weight:700}
+
+/* role picker */
+.roles{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.role{background:var(--panel2);border:2px solid var(--line);border-radius:10px;padding:14px;text-align:left;color:var(--fg);display:flex;flex-direction:column;gap:6px}
+.role[aria-pressed=true]{border-color:var(--accent2);background:#0f3d31}
+.role b{font-size:1.2rem}
+.role span{color:var(--muted);font-size:.95rem}
+.role .done{font-size:.8rem;color:var(--ok)}
+.shifts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+@media (max-width:760px){.shifts{grid-template-columns:1fr 1fr}}
+.shift{background:var(--panel2);border:2px solid var(--line);border-radius:10px;padding:12px;text-align:left;color:var(--fg);display:flex;flex-direction:column;gap:4px}
+.shift[aria-pressed=true]{border-color:var(--accent2);background:#0f3d31}
+.shift small{color:var(--muted);font-family:var(--font-px);letter-spacing:.06em}
+.shift b{font-size:1.1rem}
+.people{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
+.people li{display:flex;gap:10px;align-items:center;background:var(--panel2);border-radius:6px;padding:8px 10px}
+.people b{display:block}.people span{color:var(--muted);font-size:.9rem}
+.sw{width:28px;height:28px;border-radius:4px;flex:none;image-rendering:pixelated}
+
+/* game */
+#stage{position:relative;container-type:inline-size;background:#0b1a16;border:1px solid var(--line);border-radius:10px;overflow:hidden;aspect-ratio:16/9;max-width:100%}
+canvas{width:100%;height:100%;display:block;touch-action:manipulation}
+#hud{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:14px;padding:10px 16px;background:linear-gradient(180deg,rgba(11,26,22,.92),rgba(11,26,22,0));pointer-events:none}
+#hud>*{pointer-events:auto}
+#clock{font-family:var(--font-px);font-size:2.4rem;color:var(--accent);font-variant-numeric:tabular-nums;line-height:1;text-shadow:0 2px 0 #000}
+#shiftTag{font-family:var(--font-px);font-size:var(--fs-hud);color:var(--fg);background:rgba(0,0,0,.45);padding:4px 10px;border-radius:4px;letter-spacing:.06em}
+#task{flex:1;min-width:0;font-size:var(--fs-hud);text-shadow:0 1px 0 #000}
+#task small{color:var(--accent);letter-spacing:.1em;margin-right:8px}
+#sndHud,#goBtn{background:rgba(23,48,42,.92);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:8px 14px;font-size:var(--fs-hud)}
+#cover{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:0 4.5cqw 4cqw;background:linear-gradient(180deg,rgba(11,26,22,.45) 0%,rgba(11,26,22,0) 30%,rgba(11,26,22,0) 45%,rgba(11,26,22,.55) 70%,rgba(11,26,22,.96) 100%),linear-gradient(90deg,rgba(11,26,22,.55) 0%,rgba(11,26,22,0) 55%);pointer-events:none}
+#cover>*{pointer-events:auto}
+#cover .k{font-family:var(--font-px);letter-spacing:.14em;color:var(--accent);font-size:1.3cqw;display:flex;gap:18px;align-items:center;margin-bottom:14px}
+#cover .k i{display:inline-block;width:8px;height:8px;background:#e04b3f;border-radius:50%;box-shadow:0 0 10px #e04b3f;animation:blink 1.6s infinite}
+@keyframes blink{50%{opacity:.25}}
+#cover h1{font-family:var(--font-px);font-size:9.5cqw;line-height:.9;margin:0;color:#fff;letter-spacing:-.01em;text-shadow:0 4px 0 rgba(0,0,0,.35)}
+#cover h1 em{font-style:normal;color:var(--accent2)}
+#cover .s{font-size:2.3cqw;font-weight:900;margin:14px 0 0;color:var(--fg)}
+#cover .d{font-size:1.35cqw;color:var(--muted);margin:8px 0 0;max-width:46ch}
+#cover .row{margin-top:26px;align-items:center}
+#cover .btn{font-size:1.5cqw;padding:1cqw 2.4cqw}
+#cover .tl{position:absolute;top:22px;left:56px;font-family:var(--font-px);color:var(--muted);letter-spacing:.12em;font-size:1.15cqw}
+#cover .tr{position:absolute;top:22px;right:56px;font-family:var(--font-px);color:var(--muted);letter-spacing:.12em;font-size:1.15cqw;text-align:right}
+#cover .bl{position:absolute;right:56px;bottom:48px;text-align:right;color:var(--muted);font-size:1.1cqw;line-height:1.7}
+#cover .bl b{display:block;color:var(--fg);font-family:var(--font-px);font-size:3.4cqw;line-height:1;letter-spacing:.04em}
+@media (max-width:700px){#cover .bl,#cover .tr{display:none}}
+body.poster #app{max-width:none;padding:0;gap:0}
+body.poster #stage{border:0;border-radius:0}
+body.poster #cover .btn,body.poster #cover .row{display:none}
+#phone{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 30%,#121a24,#06080b 70%);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;line-height:1.3}
+#phone .big{font-family:var(--font-px);font-size:5rem;color:#cfd8e3}
+#phone .small{color:#7c8a98;font-size:1.2rem}
+#toast{position:absolute;left:50%;top:70px;transform:translateX(-50%);background:rgba(11,26,22,.92);color:var(--fg);padding:8px 14px;border-radius:6px;font-size:var(--fs-hud);opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
+#toast.on{opacity:1}
+#dlg{position:absolute;left:16px;right:16px;bottom:16px;background:rgba(23,48,42,.95);border:2px solid var(--green);border-radius:10px;padding:14px 18px;display:flex;flex-direction:column;gap:10px;backdrop-filter:blur(4px)}
+#dlg[hidden]{display:none}
+#who{font-size:var(--fs-hud);letter-spacing:.1em;color:var(--accent);font-weight:900}
+#txt{margin:0;font-size:var(--fs);line-height:1.5;max-width:60ch}
+#txt .gl{border-bottom:2px dashed var(--accent);cursor:pointer}
+#txt .gl:hover{color:var(--accent)}
+#choices{display:flex;flex-direction:column;gap:6px}
+#choices button{text-align:left;background:rgba(36,74,64,.92);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:9px 14px;font-size:var(--fs-choice);display:flex;gap:12px;align-items:baseline}
+#choices button:hover{border-color:var(--accent)}
+#choices button kbd{font-family:var(--font-px);color:var(--accent2);font-size:.9em;min-width:1.2em}
+#choices button.next{align-self:flex-end;background:transparent;border-color:var(--accent2);color:var(--accent);padding:6px 16px}
+#controls{display:none;justify-content:space-between;align-items:center;gap:12px}
+.dpad{display:grid;grid-template-columns:repeat(3,56px);grid-template-rows:repeat(3,56px);gap:4px}
+.dpad button{background:var(--panel2);color:var(--fg);border:1px solid var(--line);border-radius:8px;font-size:1.3rem;user-select:none;-webkit-user-select:none;touch-action:none}
+.dpad .u{grid-column:2;grid-row:1}.dpad .l{grid-column:1;grid-row:2}.dpad .r{grid-column:3;grid-row:2}.dpad .d{grid-column:2;grid-row:3}
+#eBtn{width:90px;height:90px;border-radius:50%;background:var(--accent2);color:#06130f;border:0;font-weight:700;font-size:1.2rem}
+@media (pointer:coarse){#controls{display:flex}}
+.hint{color:var(--muted);font-size:.95rem;margin:0}
+@media (pointer:coarse){.hint{display:none}}
+#gpop{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}
+#gpop[hidden]{display:none}
+#gpop .box{background:var(--panel);border:1px solid var(--accent2);border-radius:12px;padding:22px;max-width:640px;width:100%;display:flex;flex-direction:column;gap:10px}
+#gpop b{color:var(--accent);font-size:1.6rem}
+#gpop p{margin:0;font-size:var(--fs)}
+#codex dl{margin:0;display:flex;flex-direction:column;gap:10px}
+#codex dt{font-weight:700;color:var(--accent);font-size:1.15rem}
+#codex dt.unseen,#codex dd.unseen{color:var(--muted)}
+#codex dd{margin:0}
+/* end card */
+#ecard{background:linear-gradient(180deg,#244a40,#17302a);border:1px solid var(--green);border-radius:12px;padding:22px;display:flex;flex-direction:column;gap:16px}
+#ecard .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+#ecard .top .logo{font-size:2rem}
+#ecard .shift{color:var(--muted);font-size:1rem;letter-spacing:.08em}
+.times{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.times div{background:rgba(0,0,0,.25);border-radius:8px;padding:12px 14px}
+.times small{display:block;color:var(--muted);font-size:.8rem;letter-spacing:.1em}
+.times b{font-family:var(--font-px);font-size:2rem;color:var(--accent);font-variant-numeric:tabular-nums}
+.bars{display:flex;flex-direction:column;gap:10px}
+.bar{display:grid;grid-template-columns:6em 1fr 3em;gap:10px;align-items:center;font-size:1.15rem}
+.bar .tr{height:16px;background:rgba(0,0,0,.35);border-radius:3px;overflow:hidden}
+.bar .fi{height:100%;background:var(--accent2)}
+.bar .fi.lo{background:var(--bad)}.bar .fi.hi{background:var(--ok)}
+.bar .n{text-align:right;font-family:var(--font-px);font-variant-numeric:tabular-nums}
+.verdict{font-size:1.6rem;font-weight:900;margin:0}
+.cmts{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:1.1rem}
+.cmts b{color:var(--accent2);margin-right:8px}
+#eHidden{display:flex;flex-direction:column;gap:10px}
+#eHidden[hidden]{display:none}
+.hid{border:1px solid var(--accent2);border-radius:10px;padding:14px 16px;background:rgba(0,0,0,.25)}
+.hid small{display:block;color:var(--accent2);letter-spacing:.12em;font-size:.8rem;font-family:var(--font-px)}
+.hid b{display:block;font-size:1.4rem;margin:4px 0 6px}
+.hid p{margin:0;color:var(--fg)}
+.log{margin:0;padding-left:1.2em;color:var(--muted);font-size:1.05rem;columns:2;column-gap:24px}
+@media (max-width:760px){.log{columns:1}}
+.log li{margin:2px 0;break-inside:avoid}
+</style>
+</head>
+<body>
+
+<div id="app">
+  <!-- HOME -->
+  <section id="home" class="screen">
+    <div>
+      <span class="ticker" id="tickerTxt">GRINDER-02 JAMMED · 05:12 · ON-CALL ▸ 你</span>
+      <h1 class="logo" style="margin-top:10px">cafe<em>24</em>hr</h1>
+      <p class="sub">咖啡廳打工人的一天</p>
+    </div>
+    <div class="card">
+      <div class="two">
+        <label class="field">你的名字<input type="text" id="nameIn" maxlength="12" placeholder="你的名字" autocomplete="off"></label>
+        <div><h2 style="margin-bottom:6px">字體</h2><div class="seg" id="fsSeg"><button data-fs="m">標準</button><button data-fs="l" aria-pressed="true">直播</button><button data-fs="xl">特大</button></div></div>
+      </div>
+      <h2>今天你是</h2>
+      <div class="roles" id="roleList"></div>
+      <h2>幾點的班（預設跟著現在時間）</h2>
+      <div class="shifts" id="shiftList"></div>
+      <h2>今天會遇到的人</h2>
+      <ul class="people" id="peopleList"></ul>
+      <div class="row">
+        <button class="btn" id="startBtn">進店</button>
+        <button class="btn ghost" id="codexBtn">圖鑑</button>
+        <button class="btn ghost sndBtn">聲音：開</button>
+      </div>
+      <p class="howto">系統會告訴你下一步。跟著頭上有「！」的人或機台走，或按「帶我去」。走動：方向鍵、WASD 或點地板。對話：走近按空白鍵；選項可以按數字鍵 1–4。對話裡有虛線的行話，點一下就有白話解釋。一班大約 10 到 15 分鐘；每班會隨機抽到兩個突發事件，重玩不一樣。早、午、晚三個班接起來就是完整的一天，三班都上完會解鎖隱藏結局。</p>
+    </div>
+    <p class="foot">向 <a href="https://fab24hr.com/" target="_blank" rel="noopener">fab24hr</a> 致敬的咖啡廳版本。店名、機台、人物與流程都是虛構的遊戲設定，不代表任何一家店的實際規範。</p>
+  </section>
+
+  <!-- GAME -->
+  <section id="game" class="screen" hidden>
+    <div id="stage">
+      <canvas id="cv"></canvas>
+      <div id="hud">
+        <div id="clock">06:00</div>
+        <div id="shiftTag">早班・開店</div>
+        <div id="task"><small>下一步</small><span id="taskTxt">—</span></div>
+        <button id="goBtn">帶我去</button>
+        <button id="sndHud" class="sndBtn">聲音：開</button>
+      </div>
+      <div id="cover" hidden>
+        <div class="tl">EST. 06:00 &nbsp;·&nbsp; 一天三個班</div>
+        <div class="tr">咖啡師 · SSV · CS · 店長</div>
+        <div class="k"><i></i>GRINDER-02 JAMMED &nbsp;·&nbsp; 06:02 &nbsp;·&nbsp; OPENING</div>
+        <h1>cafe<em>24</em>hr</h1>
+        <p class="s">咖啡廳打工人的一天</p>
+        <p class="d">鐵捲門拉到一半。磨豆機 2 號不轉，行動點餐 06:45 開始進單，每個人都在等你給一個時間。</p>
+        <div class="row"><button class="btn" id="coverStart">進店</button><button class="btn ghost sndBtn">聲音：開</button><span class="hint" style="display:block">空白鍵也可以</span></div>
+        <div class="bl"><b>06:02</b>你打卡的時間</div>
+      </div>
+      <div id="phone" hidden><div class="big" id="phoneClock">05:12</div><div class="small" id="phoneSub">手機震動了。你還沒睜開眼。</div></div>
+      <div id="toast"></div>
+      <div id="dlg" hidden><div id="who"></div><p id="txt"></p><div id="choices"></div></div>
+    </div>
+    <p class="hint" id="pageHint">方向鍵／WASD 走動，點地板也可以。走近人或機台按空白鍵。選項按 1–4。</p>
+    <div id="controls">
+      <div class="dpad">
+        <button class="u" data-d="0,-1" aria-label="上">▲</button><button class="l" data-d="-1,0" aria-label="左">◀</button><button class="r" data-d="1,0" aria-label="右">▶</button><button class="d" data-d="0,1" aria-label="下">▼</button>
+      </div>
+      <button id="eBtn">對話</button>
+    </div>
+  </section>
+
+  <!-- END -->
+  <section id="end" class="screen" hidden>
+    <div id="ecard">
+      <div class="top"><span class="logo">cafe<em>24</em>hr</span><span class="shift" id="eShift"></span></div>
+      <div class="times">
+        <div><small>角色</small><b id="eRole" style="font-size:1.4rem"></b></div>
+        <div><small>上班</small><b id="eIn"></b></div>
+        <div><small>下班</small><b id="eOut"></b></div>
+      </div>
+      <div class="bars" id="eBars"></div>
+      <p class="verdict" id="eVerdict"></p>
+      <ul class="cmts" id="eComments"></ul>
+      <div id="eHidden" hidden></div>
+      <ul class="log" id="eLog"></ul>
+      <p class="hint" id="eGloss" style="display:block"></p>
+    </div>
+    <div class="row">
+      <button class="btn" id="nextBtn">接著上下一班</button>
+      <button class="btn ghost" id="againBtn">再上一次這個班</button>
+      <button class="btn ghost" id="copyBtn">複製結算</button>
+      <button class="btn ghost" id="codexBtn2">圖鑑</button>
+      <button class="btn ghost" id="homeBtn">回主頁</button>
+    </div>
+  </section>
+
+  <!-- CODEX -->
+  <section id="codex" class="screen" hidden>
+    <div class="row" style="justify-content:space-between">
+      <h1 class="logo" style="font-size:2rem">名詞<em>圖鑑</em></h1>
+      <button class="btn ghost" id="codexBack">關閉</button>
+    </div>
+    <p class="howto" id="codexCount"></p>
+    <div class="card"><dl id="codexList"></dl></div>
+  </section>
+</div>
+<div id="gpop" hidden><div class="box"><b id="gTerm"></b><p id="gDef"></p><button class="btn ghost" id="gClose" style="align-self:flex-end">知道了</button></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// ===================== glossary =====================
+const GLOSS = {
+  '校正':'每天開店先拉幾杯測試，調研磨粗細，讓濃縮在 25～32 秒內萃出設定的量。豆子每天狀態不同（濕度、烘焙日期），所以每天都要重新校。英文叫 dial-in。',
+  '豆倉':'磨豆機上面裝豆子的透明桶。豆子或油脂結塊卡在出口，馬達轉了豆子也不往下掉。',
+  '粉量':'一次放進沖煮把手的咖啡粉重量。雙份濃縮通常 18～20 克，用秤，不用目測。',
+  '液重':'流出來的濃縮重量。常用粉量的兩倍：18 克粉，萃 36 克。',
+  '萃取時間':'從按下按鈕到濃縮流到目標液重的秒數。太快（偏酸、水感）就磨細；太慢（偏苦、焦）就磨粗。',
+  '備料':'把今天會用到的東西準備好：牛奶拆箱、糖漿補滿、點心解凍、杯蓋補到伸手拿得到。尖峰時沒空做這些。',
+  '溫度紀錄':'冷藏要在 5°C 以下。每天固定時間量溫度、簽名。衛生稽查第一個翻的就是這本。',
+  '行動點餐':'客人用 App 先下單付款，到店直接拿。還沒開門就會開始進單，尖峰時常常比現場排隊的還多。縮寫 MOP。',
+  'SSV':'值班經理（Shift Supervisor）：當班負責人，拿鑰匙、開店、排站位、處理客訴、結現金。通常不是店長本人。',
+  'CS':'顧客支援（Customer Support）：備料、補貨、洗碗、進貨驗收，把前場缺的每一樣東西補上。客人看不到，但每杯都經過。',
+  '開店清單':'開門前要做完的所有事：開機、校正、擺點心、檢查溫度……一條一條打勾，漏一條就是下一班的事。',
+  '關店清單':'打烊後要做完的所有事：反沖洗、清豆倉、洗蒸氣棒、拖地、結帳、設保全。做完才能走，走了就不能回頭補。',
+  '先進先出':'先到的先用。補牛奶時新的放後面、舊的拉前面，不然到期的會被埋在最裡面。英文 FIFO。',
+  '到期標籤':'貼在開封食材上的小標，寫開封日和到期日。沒貼的就當過期處理。',
+  '發泡':'用蒸氣棒把牛奶打成細緻奶泡，同時加熱到 55～65°C。燕麥奶比牛奶難打：先讓它轉起來，再進氣。',
+  '尖峰':'客人最多的那一兩個小時。早班是 07:30～09:00 的上班族潮，午班是 12:00～13:30。這段時間站位固定，不做備料。',
+  '站位':'尖峰時每個人固定負責一件事：點餐、濃縮、牛奶、出餐。各做各的，不互相搶。',
+  '交接單':'寫給下一班看的紙：機台狀況、缺什麼、誰還沒來、客人有什麼反應。沒寫的事，下一班就當作沒發生。',
+  '晨會':'店長來了之後幾分鐘的站著開會：問昨天數字、今天狀況。被問到「幾點會好」時，要給時間，不是給理由。',
+  '老樣子':'常客每天固定點的那一杯。記得是加分，記錯是扣分。',
+  '去冰':'冰飲不放冰塊但容量不變，用其他液體補滿。做錯最常被客訴的一種。',
+  '報廢':'過期、掉地上、做錯的東西。要登記再丟，不是直接丟。報廢太多店長會問，報廢太少更會問。',
+  '報廢率':'報廢金額除以營收。太高是備太多或做太爛，太低通常是沒登記。',
+  '午班':'中間那一班，大約 10 點到下午。你交接得好不好，他們最清楚。',
+  '沖煮頭':'義式機上卡沖煮把手的那個口，熱水從這裡壓進粉餅。',
+  '反沖洗':'用盲碗把水壓回去沖洗沖煮頭內部，每天關店前做。不做，隔天的濃縮會有油耗味。',
+  '零用金':'收銀機裡固定的找零現金。開店先點一次、關店再點一次，差額要查。',
+  '現金短溢':'結帳時收銀機的現金跟 POS 算出來的數字不一樣。少叫短、多叫溢，兩種都要寫原因。',
+  '作廢單':'結帳後取消的交易。查現金對不起來時，先翻這個。',
+  '進貨驗收':'廠商送來的東西要對數量、看溫度、看效期，簽了名才算收。簽了再發現問題，就是你的問題。',
+  '冷鏈':'冷藏冷凍品從工廠到你手上全程保持低溫。半解凍的可頌，就是冷鏈斷了。',
+  '解凍清單':'冷凍點心要提前幾小時拿出來退冰。今天拿明天的量，拿少了明天沒得賣，拿多了明天報廢。',
+  '盤點':'數庫存。數字跟系統對不起來時，不是有人偷，多半是有人沒登記。',
+  '區經理':'管好幾家店的主管。巡店時看的是清潔、數字、人，和店長有沒有在說實話。',
+  '排班':'排下週誰上哪一班。要顧營收、人力成本、每個人的希望，還有法定的休息時間。排不好，下週每天都在補人。',
+  '試用期':'新人前三個月。評估要寫得具體：能做什麼、還不能做什麼，不是喜不喜歡。',
+  '衛生稽查':'主管機關不預告的檢查。看溫度紀錄、到期標籤、洗手台、員工健康證明。缺一項就上新聞。',
+  '保全':'關店最後一步：設定警報再鎖門。沒設，半夜被叫回來的就是班長。',
+  '黃燈':'機台的警示：還能用，但有東西快壞了。今天不處理，明天就是紅燈。',
+  '客訴':'客人不滿意。先聽完、先重做，再想是誰的錯。網路評論也算。',
+  'LATTE':'客訴五步驟：Listen 聽完、Acknowledge 認同感受、Take action 行動、Thank 謝謝對方告訴你、Explain 解釋原因。順序不能換：先行動再解釋，客人才聽得進去。',
+  '客製化服務費':'去冰或少冰之後要求用牛奶或原飲料補滿，每杯加 15 元；糖漿、鮮奶油等調整也依項目計價。少冰本身不收，補水不收。公告貼在收銀機後面，字比價目表小一半。',
+  '去冰補滿':'冰飲去冰後液面只剩六到七分，客人要求補到滿。補水免費；補奶或補原飲料加 15 元。半杯的照片在網路上有八萬個讚。',
+  '標準配方':'總部說每杯飲品都有經過研發與風味測試的配方，所以客製化要另外計價。配方裡沒有寫去冰之後該剩多少。',
+  '隨行卡':'儲值卡。退餘額要扣 3% 手續費、等 14 到 20 個工作天匯款。有人建議：先把星星換完、餘額喝完再退。',
+  '金星會員':'一年內累積夠多星星的會員等級。App 上可以用星星換客製化，店裡的 POS 不一定跟得上 App。',
+  '夥伴飲料':'當班夥伴可以做一杯自己的飲料，當班喝。規定是當班；人情是看 SSV。',
+  '員工折扣':'夥伴買飲料、豆子有折扣，每月還有一包豆子額度。折扣是自己的，不是朋友的；一次例外就是一次紀錄。',
+  '咖啡品嚐':'四步驟：聞（香氣）、啜（大聲吸進去讓它噴滿舌頭）、品（酸甜苦在哪裡）、描述（用自己的話）。黑圍裙帶新人的第一堂課。',
+  '手沖比賽':'區域夥伴的手沖競賽。練習要用店裡的豆和打烊後的時間，兩樣都要店長點頭。',
+  '十分鐘規則':'開門前十分鐘、打烊後十分鐘，門是開的，客人是客人。寫在手冊裡，做不做看那天站在門口的人。',
+};
+// ===================== cast =====================
+const PEOPLE = {
+  xun:  {name:'小薰', hair:'#2b1a14', shirt:'#1b1b1b', apron:'#111111', skin:'#f0c9a8'},
+  zhe:  {name:'阿哲', hair:'#4a2f20', shirt:'#1b1b1b', apron:'#00704a', skin:'#e2b48f'},
+  mia:  {name:'米亞', hair:'#7a4a3a', shirt:'#1b1b1b', apron:'#00704a', skin:'#f3d3b8'},
+  boss: {name:'林店長', hair:'#1c1c1c', shirt:'#1b1b1b', apron:'#00704a', skin:'#e8c3a0'},
+  zhang:{name:'老張', hair:'#8a8a8a', shirt:'#6b5a4a', apron:null, skin:'#e6bf9c'},
+  hao:  {name:'阿豪', hair:'#2a2a2a', shirt:'#1b1b1b', apron:'#00704a', skin:'#d9a97f'},
+  qu:   {name:'吳區經', hair:'#3a3a3a', shirt:'#5a5a66', apron:null, skin:'#e8c3a0'},
+  insp: {name:'稽查員', hair:'#2a2a2a', shirt:'#d9d9d9', apron:null, skin:'#e8c3a0'},
+  cust: {name:'客人', hair:'#5a3a2a', shirt:'#8a6a9a', apron:null, skin:'#f0cdb0'},
+};
+const ROLES = {
+  barista:{name:'咖啡師', desc:'顧吧台：校正、出杯、發泡。被問「幾點會好」的人。', skin:{hair:'#3a2418',shirt:'#1b1b1b',apron:'#00704a',skin:'#f0cdb0'},
+    cast:[['xun','SSV 值班經理，今天拿鑰匙開店的人'],['zhe','CS 顧客支援，什麼機台都敢拆'],['mia','上週才報到的新人'],['boss','你的店長，八點多才會進店'],['zhang','每天七點準時出現的常客']],
+    shifts:{morning:'開店',noon:'午餐潮',evening:'關店未遂'}},
+  lead:{name:'SSV 值班經理', desc:'鑰匙在你手上：排站位、處理客訴、點現金，缺人時第一個被打電話的人。', skin:{hair:'#2b1a14',shirt:'#1b1b1b',apron:'#111111',skin:'#f0cdb0'},
+    cast:[['zhe','CS 顧客支援，什麼機台都敢拆'],['mia','上週才報到的新人'],['boss','你的店長'],['insp','不會預告的人'],['zhang','每天七點準時出現的常客']],
+    shifts:{morning:'鑰匙在你手上',noon:'客訴',evening:'現金對不起來'}},
+  back:{name:'CS 顧客支援', desc:'備料、進貨、解凍、到期標籤、洗碗機，再補上前場缺的每一樣東西。客人看不到你，但每杯都經過你。', skin:{hair:'#4a2f20',shirt:'#1b1b1b',apron:'#00704a',skin:'#e2b48f'},
+    cast:[['xun','SSV 值班經理'],['mia','新人，牛奶站'],['hao','送貨的，每天 06:30 從後門來'],['boss','你的店長'],['zhang','常客，每天問可頌有沒有']],
+    shifts:{morning:'進貨',noon:'解凍',evening:'洗碗機'}},
+  manager:{name:'店長', desc:'數字、人、區經理。做決定的人，也是為決定負責的人。', skin:{hair:'#1c1c1c',shirt:'#1b1b1b',apron:'#00704a',skin:'#e8c3a0'},
+    cast:[['xun','SSV 值班經理，你最信任的人'],['mia','試用期的新人'],['zhe','後場，做了四年'],['qu','管七家店的區經理'],['zhang','常客，認識你比認識你老婆久']],
+    shifts:{morning:'晨會',noon:'區經理',evening:'排班'}},
+};
+const SHIFTS = [
+  {id:'morning',label:'早班',   range:'06:00–12:00', start:360, end:600},
+  {id:'noon',   label:'午班',   range:'12:00–18:00', start:720, end:1020},
+  {id:'evening',label:'晚班',   range:'18:00–關店', start:1080, end:1380},
+];
+// ===================== map =====================
+const MAP = [
+"####################",
+"#..EEGg..M...#.T..F#",
+"#............#....F#",
+"#............+.....#",
+"#............#..D..#",
+"#RCCCCCCPPCC.#..S..#",
+"#............#######",
+"#..tt...tt.........#",
+"#..tt...tt....tt...#",
+"#.............tt...#",
+"#..tt...tt.........#",
+"#..tt...tt.........#",
+"#######O############"];
+const W=20,H=13;
+const SOLID=new Set('#CEGgMPRTFDSt');
+const passable=(x,y)=>x>=0&&y>=0&&x<W&&y<H&&!SOLID.has(MAP[y][x]);
+const isBack=(x,y)=>x>=13&&y>=1&&y<=5;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const fmt=m=>String(Math.floor((m%1440)/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+
+// ===================== state =====================
+let S=null, DAY=null;
+function loadJ(k,d){ try{ const v=localStorage.getItem(k); return v?JSON.parse(v):d; }catch(e){ return d; } }
+function saveJ(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
+function newShift(role,shift){
+  const sh=SHIFTS.find(s=>s.id===shift);
+  return { role, shift, time:sh.start, inTime:sh.start, metrics:{q:50,s:50,f:50,t:50}, log:[], flags:{}, stepIdx:0, steps:[],
+    player:{x:7,y:11,px:7,py:11,dir:'u',path:[],moving:false,frame:0},
+    npcs:{}, grind:{t:0}, seen:new Set(loadJ('cafe24hr.seen',[])) };
+}
+function add(k,v){ S.metrics[k]=clamp(S.metrics[k]+v,0,100); }
+function tick(min){ S.time+=min; updateClock(); }
+function setTime(min){ if(S.time<min){ S.time=min; updateClock(); } }
+function updateClock(){ document.getElementById('clock').textContent=fmt(S.time); document.getElementById('phoneClock').textContent=fmt(S.time); }
+function saveSeen(){ saveJ('cafe24hr.seen',[...S.seen]); }
+
+
+// ===================== audio (Web Audio, all synthesized — no files) =====================
+const AU={ctx:null,master:null,musicG:null,sfxG:null,on:loadJ('cafe24hr.sound',true),music:null,mood:'morning'};
+function auInit(){
+  if(AU.ctx) { if(AU.ctx.state==='suspended') AU.ctx.resume(); return; }
+  const C=new (window.AudioContext||window.webkitAudioContext)(); AU.ctx=C;
+  AU.master=C.createGain(); AU.master.gain.value=AU.on?1:0; AU.master.connect(C.destination);
+  AU.musicG=C.createGain(); AU.musicG.gain.value=.22; AU.musicG.connect(AU.master);
+  AU.sfxG=C.createGain(); AU.sfxG.gain.value=.6; AU.sfxG.connect(AU.master);
+  // noise buffer
+  const len=C.sampleRate*2, buf=C.createBuffer(1,len,C.sampleRate), d=buf.getChannelData(0); for(let i=0;i<len;i++) d[i]=Math.random()*2-1; AU.noise=buf;
+  // vinyl crackle bed
+  const nz=C.createBufferSource(); nz.buffer=buf; nz.loop=true; const bp=C.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=3200; bp.Q.value=.6; const cg=C.createGain(); cg.gain.value=.012; nz.connect(bp); bp.connect(cg); cg.connect(AU.musicG); nz.start(); AU.crackle=cg;
+  // room reverb (short synthetic IR)
+  const irLen=C.sampleRate*1.2, ir=C.createBuffer(2,irLen,C.sampleRate); for(let ch=0;ch<2;ch++){ const x=ir.getChannelData(ch); for(let i=0;i<irLen;i++) x[i]=(Math.random()*2-1)*Math.pow(1-i/irLen,3.2); }
+  const cv=C.createConvolver(); cv.buffer=ir; const rg=C.createGain(); rg.gain.value=.35; cv.connect(rg); rg.connect(AU.master); AU.verb=cv;
+  musicStart();
+}
+function auToggle(){ AU.on=!AU.on; saveJ('cafe24hr.sound',AU.on); if(AU.master) AU.master.gain.setTargetAtTime(AU.on?1:0,AU.ctx.currentTime,.05); document.querySelectorAll('.sndBtn').forEach(b=>b.textContent=AU.on?'聲音：開':'聲音：關'); }
+const N=n=>440*Math.pow(2,(n-69)/12);
+// ---- music: lo-fi café loop. chords as midi numbers ----
+const PROG={ morning:{bpm:84,chords:[[55,58,62,65],[48,52,55,58],[53,57,60,64],[50,53,57,60]],bass:[43,36,41,38],root:0},
+             noon:{bpm:96,chords:[[57,60,64,67],[50,54,57,60],[55,59,62,65],[52,55,59,62]],bass:[45,38,43,40]},
+             evening:{bpm:72,chords:[[53,57,60,64],[50,53,57,60],[46,50,53,57],[48,52,55,58]],bass:[41,38,34,36]} };
+function epiano(t,midi,dur,vel){ const C=AU.ctx; const o=C.createOscillator(); o.type='sine'; o.frequency.value=N(midi); const o2=C.createOscillator(); o2.type='triangle'; o2.frequency.value=N(midi)*2; const g=C.createGain(); const g2=C.createGain(); g2.gain.value=.18; g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(vel,t+.015); g.gain.exponentialRampToValueAtTime(vel*.35,t+dur*.5); g.gain.exponentialRampToValueAtTime(.0001,t+dur); o.connect(g); o2.connect(g2); g2.connect(g); g.connect(AU.musicG); g.connect(AU.verb); o.start(t); o2.start(t); o.stop(t+dur+.05); o2.stop(t+dur+.05); }
+function bass(t,midi,dur,vel){ const C=AU.ctx; const o=C.createOscillator(); o.type='triangle'; o.frequency.value=N(midi); const f=C.createBiquadFilter(); f.type='lowpass'; f.frequency.value=420; const g=C.createGain(); g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(vel,t+.02); g.gain.exponentialRampToValueAtTime(.0001,t+dur); o.connect(f); f.connect(g); g.connect(AU.musicG); o.start(t); o.stop(t+dur+.05); }
+function hat(t,vel,open){ const C=AU.ctx; const n=C.createBufferSource(); n.buffer=AU.noise; const f=C.createBiquadFilter(); f.type='highpass'; f.frequency.value=7000; const g=C.createGain(); g.gain.setValueAtTime(vel,t); g.gain.exponentialRampToValueAtTime(.0001,t+(open?.25:.05)); n.connect(f); f.connect(g); g.connect(AU.musicG); n.start(t); n.stop(t+.3); }
+function kick(t,vel){ const C=AU.ctx; const o=C.createOscillator(); o.frequency.setValueAtTime(120,t); o.frequency.exponentialRampToValueAtTime(45,t+.12); const g=C.createGain(); g.gain.setValueAtTime(vel,t); g.gain.exponentialRampToValueAtTime(.0001,t+.25); o.connect(g); g.connect(AU.musicG); o.start(t); o.stop(t+.3); }
+function musicStart(){ if(AU.music) return; AU.music={next:AU.ctx.currentTime+.1,bar:0}; AU.timer=setInterval(musicTick,120); }
+function musicTick(){
+  const C=AU.ctx; if(!C||document.hidden) return; const M=AU.music; const P=PROG[AU.mood]||PROG.morning; const beat=60/P.bpm;
+  while(M.next<C.currentTime+.6){
+    const t=M.next, bar=M.bar, ch=P.chords[bar%4], b=P.bass[bar%4]; const swing=beat*.08;
+    // pads: chord on 1 and the "and" of 2, with gentle voicing variation
+    ch.forEach((m,i)=>epiano(t+i*.012,m,beat*1.8,.07)); if(bar%2===0) ch.slice(1).forEach((m,i)=>epiano(t+beat*2.5+i*.012,m,beat*1.2,.045)); else epiano(t+beat*3,ch[3]+(bar%8>=4?2:0),beat*.9,.05);
+    // melody fragment every other bar
+    if(bar%4===1||bar%4===3){ const mel=[ch[2]+12,ch[3]+12,ch[1]+12,ch[2]+12]; mel.forEach((m,i)=>{ if(Math.random()<.75) epiano(t+beat*(1.5+i*.5)+(i%2?swing:0),m,beat*.6,.04); }); }
+    bass(t,b,beat*1.6,.16); bass(t+beat*2,b,beat*.7,.12); bass(t+beat*3,b+(bar%2?7:5),beat*.7,.1);
+    for(let k=0;k<8;k++){ const tt=t+k*beat/2+(k%2?swing:0); hat(tt,k%2?.035:.06,k===7); }
+    kick(t,.5); kick(t+beat*2.5,.3); if(bar%4===3) kick(t+beat*3.5,.25);
+    M.next+=beat*4; M.bar++;
+  }
+}
+// ---- sfx ----
+function sfxTone(f0,f1,dur,type='sine',vel=.3,t0=0){ if(!AU.ctx) return; const C=AU.ctx,t=C.currentTime+t0; const o=C.createOscillator(); o.type=type; o.frequency.setValueAtTime(f0,t); if(f1) o.frequency.exponentialRampToValueAtTime(f1,t+dur); const g=C.createGain(); g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(vel,t+.008); g.gain.exponentialRampToValueAtTime(.0001,t+dur); o.connect(g); g.connect(AU.sfxG); o.start(t); o.stop(t+dur+.05); }
+function sfxNoise(dur,fType,f0,f1,vel=.3,t0=0,q=1){ if(!AU.ctx) return; const C=AU.ctx,t=C.currentTime+t0; const n=C.createBufferSource(); n.buffer=AU.noise; const f=C.createBiquadFilter(); f.type=fType; f.Q.value=q; f.frequency.setValueAtTime(f0,t); if(f1) f.frequency.exponentialRampToValueAtTime(f1,t+dur); const g=C.createGain(); g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(vel,t+.01); g.gain.exponentialRampToValueAtTime(.0001,t+dur); n.connect(f); f.connect(g); g.connect(AU.sfxG); n.start(t); n.stop(t+dur+.05); }
+const SFX={
+  blip:()=>sfxTone(660,880,.06,'square',.06),
+  click:()=>{ sfxTone(520,390,.07,'triangle',.18); sfxNoise(.03,'highpass',4000,0,.08); },
+  step:()=>sfxNoise(.07,'lowpass',900,300,.12+Math.random()*.05),
+  espresso:()=>{ sfxNoise(1.6,'bandpass',1800,900,.22,0,.8); sfxTone(90,70,.4,'sawtooth',.05,.1); sfxNoise(.5,'highpass',6000,0,.08,1.4); },
+  grinder:()=>{ sfxNoise(1.3,'bandpass',700,1100,.28,0,2); sfxTone(110,135,1.2,'sawtooth',.06); },
+  register:()=>{ sfxTone(1760,0,.1,'square',.12); sfxTone(2217,0,.25,'sine',.2,.06); sfxNoise(.12,'highpass',3000,0,.15,.15); },
+  fridge:()=>{ sfxNoise(.12,'lowpass',400,120,.35); sfxTone(60,40,.18,'sine',.3); },
+  bell:()=>{ sfxTone(2093,0,.6,'sine',.18); sfxTone(2637,0,.5,'sine',.14,.08); sfxTone(3136,0,.4,'sine',.08,.16); },
+  beep:()=>{ sfxTone(1047,0,.09,'square',.12); sfxTone(1319,0,.12,'square',.12,.1); },
+  milk:()=>{ sfxNoise(1.2,'bandpass',2400,3600,.18,0,1.2); },
+  sink:()=>{ sfxNoise(.9,'bandpass',1200,800,.2,0,.7); },
+  desk:()=>{ sfxNoise(.15,'bandpass',500,0,.12,0,1); sfxTone(220,180,.08,'triangle',.1,.05); },
+  jingle:()=>{ [0,4,7,12].forEach((n,i)=>sfxTone(N(72+n),0,.5,'sine',.16,i*.11)); sfxTone(N(79),0,.9,'sine',.1,.5); },
+  open:()=>{ sfxNoise(.7,'lowpass',300,900,.25,0,.5); SFX.bell(); },
+};
+const OBJ_SFX={E:'espresso',g:'grinder',G:'grinder',R:'register',F:'fridge',O:'open',T:'beep',M:'milk',S:'sink',D:'desk',P:'click'};
+document.addEventListener('visibilitychange',()=>{ if(!AU.ctx) return; if(document.hidden) AU.master.gain.setTargetAtTime(0,AU.ctx.currentTime,.05); else if(AU.on) AU.master.gain.setTargetAtTime(1,AU.ctx.currentTime,.05); });
+
+// ===================== dialogue =====================
+const say=(who,text,choices,min)=>({who,text,choices,min});
+let cur=null,onDone=null;
+const dlg=document.getElementById('dlg'),whoEl=document.getElementById('who'),txtEl=document.getElementById('txt'),chEl=document.getElementById('choices');
+function play(gen,done){ cur=gen; onDone=done; step(undefined); }
+function step(v){ const r=cur.next(v); if(r.done){ dlg.hidden=true; cur=null; const d=onDone; onDone=null; if(d) d(); return; } show(r.value); }
+const markup=t=>t.replace(/\[\[(.+?)\]\]/g,(m,k)=>GLOSS[k]?`<span class="gl" data-k="${k}">${k}</span>`:k);
+function show(n){
+  if(n.min) tick(n.min); SFX.blip(); if(typeof syncNpcs==='function'&&S&&S.npcs) syncNpcs();
+  dlg.hidden=false; whoEl.textContent=n.who||''; whoEl.hidden=!n.who; txtEl.innerHTML=markup(n.text); txtEl.hidden=!n.text; chEl.innerHTML='';
+  if(n.choices&&n.choices.length){ n.choices.forEach((c,i)=>{ const b=document.createElement('button'); b.innerHTML=`<kbd>${i+1}</kbd><span>${c}</span>`; b.onclick=()=>{ SFX.click(); step(i); }; chEl.appendChild(b); }); }
+  else { const b=document.createElement('button'); b.className='next'; b.innerHTML='繼續 <kbd>空白鍵</kbd>'; b.onclick=()=>step(0); chEl.appendChild(b); }
+}
+txtEl.addEventListener('click',e=>{ const g=e.target.closest('.gl'); if(!g) return; const k=g.dataset.k; document.getElementById('gTerm').textContent=k; document.getElementById('gDef').textContent=GLOSS[k]; document.getElementById('gpop').hidden=false; S.seen.add(k); saveSeen(); });
+document.getElementById('gClose').onclick=()=>document.getElementById('gpop').hidden=true;
+document.getElementById('gpop').addEventListener('click',e=>{ if(e.target.id==='gpop') e.target.hidden=true; });
+
+// ===================== helpers for scenes =====================
+const taste=t=>t<25?'流得像水，入口酸、尾韻短。':t>32?'滴得很慢，入口苦、有焦味。':'甜感出來了，酸苦平衡。';
+function* dialIn(){
+  let t=Math.random()<0.5?19:37, tries=0;
+  while(true){
+    tries++; const ok=t>=25&&t<=32;
+    const c=yield say('義式機',`第 ${tries} 杯測試：[[粉量]] 18.0 g → [[液重]] 36 g，[[萃取時間]] ${t} 秒。${taste(t)}`,['磨細一點','磨粗一點','就這樣，用這個刻度'],2);
+    if(c===0) t+=4; else if(c===1) t-=4;
+    else { if(ok){ add('q',15); S.log.push(`義式機校正 ${tries} 杯到位（${t} 秒）`); yield say('義式機','你把刻度寫在膠帶上貼到磨豆機側面。今天的濃縮，就是這個味道。'); } else { add('q',-15); S.flags.badShot=true; S.log.push(`義式機校正將就用（${t} 秒）`); yield say('義式機','你看了一眼時鐘，決定就這樣。等一下客人喝到的，也會是這個味道。'); } break; }
+    if(tries>=5){ if(t>=25&&t<=32){ add('q',8); S.log.push('磨了五杯才校到位'); yield say('義式機','第六杯終於對了。你已經喝了五杯測試，手在抖。'); } else { add('q',-10); S.flags.badShot=true; S.log.push('義式機沒校到位'); yield say('義式機','時間不夠了。你用現在的刻度，先這樣。'); } break; }
+  }
+  S.grind.t=t;
+}
+const ORDERS=[
+  {t:'燕麥奶拿鐵，大杯，熱。', o:['雙份濃縮 + 燕麥奶發泡','雙份濃縮 + 全脂牛奶發泡','單份濃縮 + 燕麥奶不發泡'], a:0},
+  {t:'卡布奇諾，中杯。', o:['濃縮 + 薄奶泡','濃縮 + 厚奶泡','濃縮 + 鮮奶油'], a:1},
+  {t:'行動點餐：冰美式，大杯，去冰。', o:['濃縮 + 冰塊 + 水','濃縮 + 水補滿，不放冰','濃縮 + 牛奶 + 冰塊'], a:1},
+  {t:'冰抹茶拿鐵，少糖，燕麥奶。', o:['抹茶粉 + 燕麥奶 + 一泵糖漿','抹茶粉 + 全脂牛奶 + 兩泵糖漿','抹茶粉 + 燕麥奶 + 不加糖'], a:0},
+  {t:'熱美式，小杯，加一份濃縮。', o:['兩份濃縮 + 熱水','一份濃縮 + 熱水','三份濃縮 + 熱水'], a:0},
+];
+function* orders(idx){
+  for(const i of idx){ const o=ORDERS[i]; const c=yield say('單子',o.t,o.o,1); if(c===o.a){ add('s',6); yield say('','出杯。叫號。下一張。',null,0); } else { add('q',-8); yield say('客人','「這不是我點的。」你重做。',null,2); } }
+}
+
+// ===================== SCENES: barista =====================
+const SC={barista:{},lead:{},back:{},manager:{}};
+SC.barista.morning=()=>[
+  {tgt:{obj:'T'},hint:'去後場打卡（牆上的打卡機）',scene:function*(){ yield say('打卡機','嗶。'+DAY.name+'，'+fmt(S.time)+' 上班打卡。今天的班：06:00–10:00 早班・開店。',null,1); }},
+  {tgt:{npc:'xun'},hint:'找小薰拿開店清單',scene:function*(){
+    yield say('小薰','「來了。我今天是 [[SSV]]。[[開店清單]]在這，今天四件事：義式機[[校正]]、磨豆機 2 號、牛奶[[備料]]、冷藏庫[[溫度紀錄]]。07:00 開門，[[行動點餐]] 06:45 就會開始進。」',null,2);
+    const c=yield say('小薰','「你先做哪個？」',['先校正義式機','先看磨豆機 2 號','你安排，我都可以']);
+    if(c===1){ swapSteps(2,3); yield say('小薰','「好，阿哲在後場，叫得到他。」'); } else if(c===0) yield say('小薰','「對，先把會出杯的搞定。」'); else yield say('小薰','「那就義式機先。自己有判斷比較好，下次你排。」');
+    yield say('小薰','「新人米亞今天第三天，牛奶站交給她，你有空看她一眼。」',null,1); }},
+  {tgt:{obj:'E'},hint:'校正義式機',scene:function*(){ yield say('義式機','你開機、放水、暖[[沖煮頭]]。豆子是上週三烘的，今天濕度高。先拉一杯測試。',null,3); yield* dialIn(); }},
+  {tgt:{obj:'g'},hint:'看磨豆機 2 號',scene:function*(){
+    const c=yield say('磨豆機 2 號','[[豆倉]]裡的豆子卡在出口。馬達在轉，豆子不往下掉，聲音空空的。',['關電源，自己拆豆倉清','去後場叫阿哲來看','先貼「故障」，今天只用 1 號']);
+    if(c===0){ add('q',5); S.flags.grinder='fixed'; S.log.push('自己拆磨豆機豆倉，清掉結塊'); yield say('磨豆機 2 號','你關電源、拆下豆倉。出口卡著一小塊結成油塊的豆渣，拿牙籤挑掉、擦乾、裝回去。試轉：正常。十二分鐘。',null,12); }
+    else if(c===1){ add('t',8); S.flags.grinder='zhe'; S.log.push('請阿哲處理磨豆機'); yield say('阿哲','「這台上週就怪怪的。你看，出口這邊油脂結塊，豆子油越多越容易卡。」他三分鐘拆完裝回。「每週拆一次洗，我寫在清潔表上。」',null,6); }
+    else { add('s',-6); S.flags.grinder='one'; S.log.push('磨豆機 2 號貼故障，只用 1 號'); yield say('磨豆機 2 號','你撕一張膠帶寫「故障」貼上。今天 1 號要同時供兩支沖煮把手，[[尖峰]]時會排隊。',null,1); } }},
+  {tgt:{npc:'mia'},hint:'去牛奶站看米亞',pre:()=>{S.npcs.mia={x:9,y:2,dir:'u'};},scene:function*(){
+    yield say('米亞','「學長姊早！牛奶我補好了，新的都放前面，拿比較順手。」');
+    const c=yield say('','你看了一眼：舊的那排[[到期標籤]]寫著今天，被推到最裡面。',['「來，我教你先進先出。」','自己默默重排','「先這樣，尖峰過了再說。」']);
+    if(c===0){ add('t',10); add('f',10); S.flags.fifo=true; S.log.push('教米亞先進先出'); yield say('你','「[[先進先出]]：新的放後面，舊的拉前面。到期標籤朝外，一眼看得到。」米亞拿筆記下來，重排了一遍。',null,5); }
+    else if(c===1){ add('f',10); add('t',-3); S.flags.fifo=true; S.log.push('自己重排牛奶冰箱'); yield say('米亞','「咦，學長姊你在幹嘛？」你說沒事。她看著你把她剛排好的全部換位置。',null,3); }
+    else { add('f',-15); S.flags.milkBad=true; S.log.push('牛奶冰箱沒重排'); yield say('','你把這件事放到腦袋後面。到期的那排牛奶還在最裡面。',null,0); }
+    const d=yield say('米亞','「對了，燕麥奶我每次打都很大泡，是不是蒸氣棒的問題？」',['示範一次給她看','「等等尖峰我再示範。」']);
+    if(d===0){ add('t',5); S.flags.oat=true; S.log.push('示範燕麥奶發泡'); yield say('你','「燕麥奶要先讓它轉起來，再進氣，一秒就夠。」你打了一杯，[[發泡]]細得像油漆。米亞說她要再打三杯練習。',null,3); }
+    else yield say('米亞','「好。」她把蒸氣棒擦乾淨，看起來不太放心。',null,0); }},
+  {tgt:{obj:'F'},hint:'檢查後場冷藏庫溫度',scene:function*(){
+    const c=yield say('冷藏庫','門上的溫度計：7.8°C。[[溫度紀錄]]本上，昨晚最後一筆是 3.9°C。標準是 5°C 以下。',['回報小薰，牛奶先移到前場冰箱，叫維修','照實記 7.8°C，先觀察半小時','寫 4.0°C，大概是門沒關好']);
+    if(c===0){ add('f',20); add('t',5); S.flags.fridge='fixed'; S.log.push('冷藏庫超溫：回報、搬牛奶、報修'); yield say('小薰','「幹得好。牛奶我幫你搬，維修我來叫。」兩個人搬了八箱。你在紀錄本上寫：7.8°C，已處理。',null,8); }
+    else if(c===1){ add('f',-5); S.flags.fridge='watch'; S.log.push('冷藏庫超溫：只記錄，先觀察'); yield say('冷藏庫','你寫下 7.8°C，簽名。半小時後你忙到忘了回來看。',null,1); }
+    else { add('f',-30); S.flags.fridge='fake'; S.log.push('冷藏庫溫度紀錄寫假的'); yield say('冷藏庫','你寫下 4.0°C。筆跡比平常用力一點。',null,1); } }},
+  {tgt:{obj:'E'},hint:'回吧台，行動點餐要進了',pre:()=>{S.npcs.mia={x:9,y:3,dir:'d'};S.npcs.xun={x:2,y:4,dir:'d'};},scene:function*(){
+    setTime(405); yield say('06:45','[[行動點餐]]的印表機開始吐單：第一張、第二張、第三張。還沒開門。你把杯子排好。',null,0);
+    setTime(420); S.npcs.zhang={x:3,y:6,dir:'u'}; syncNpcs(); yield say('07:00','小薰開門。老張已經站在門口，雨傘還在滴水。');
+    const z=yield say('老張','「[[老樣子]]。」',['熱美式，雙份濃縮','熱拿鐵，中杯','「請問要什麼？」']);
+    if(z===0){ add('s',6); add('t',3); S.log.push('記得老張的老樣子'); yield say('老張','「你記得。」他把零錢放在吧台上，一毛不差。'); }
+    else if(z===1){ add('q',-6); S.log.push('做錯老張的飲料'); yield say('老張','「我喝二十年美式了。」你重做一杯。',null,2); }
+    else { add('t',-3); yield say('老張','「……熱美式，兩份。你新來的？」你不是。',null,1); }
+    yield say('07:30','[[尖峰]]。排隊排到門口。你的[[站位]]是濃縮，米亞牛奶，小薰點餐。一張單一張單來。');
+    if(S.flags.grinder==='one'){ add('s',-10); yield say('磨豆機 1 號','兩支沖煮把手輪流等同一台磨豆機。每杯多三十秒，三十杯就是十五分鐘。',null,4); }
+    if(S.flags.milkBad){ const m=yield say('米亞','她拿了一瓶牛奶給你，[[到期標籤]]是今天。你聞了一下，好像沒事。',['倒掉，換新的','聞起來沒事，用']); if(m===0){ add('f',5); yield say('','你把那瓶倒進[[報廢]]桶，登記。米亞臉紅了。',null,2); } else { add('f',-20); S.log.push('用了到期的牛奶'); yield say('','你用了。沒有人說什麼。暫時。',null,0); } }
+    yield* orders([0,1,2]);
+    yield* feeExplain('上班族');
+    if(S.flags.oat){ add('s',4); yield say('','米亞的燕麥奶打得很順，泡面亮亮的。她自己也發現了。',null,0); }
+    if(S.flags.badShot){ add('q',-5); yield say('客人','有個客人喝了一口，皺眉，沒說話就走了。你知道是哪一口。',null,0); }
+    setTime(485); yield say('08:05','隊伍散了。你手上的杯子，終於是自己的水。'); S.npcs.zhang=null; S.npcs.boss={x:16,y:3,dir:'d'}; }},
+  {tgt:{npc:'boss'},hint:'店長到了，去辦公桌晨會',scene:function*(){
+    setTime(490); yield say('林店長','「早。[[晨會]]兩分鐘。磨豆機 2 號怎麼了？幾點會好？」');
+    if(S.flags.grinder==='one'){ const c=yield say('','',['「先貼故障，今天用 1 號。我 10 點前拆看看，不行就報修。」','「應該沒問題。」']); if(c===0){ add('t',5); yield say('林店長','「好，10 點前。」他記下來。'); } else { add('t',-10); S.log.push('晨會給了「應該」'); yield say('林店長','「『應該』不是時間。」'); } }
+    else { const c=yield say('','',['「清過了，06 點多恢復。原因是油脂結塊，建議每週拆洗一次。」','「還好啦，弄好了。」']); if(c===0){ add('t',10); yield say('林店長','「每週拆洗，寫進清潔表。」'); } else { add('t',-5); yield say('林店長','「原因呢？」你補說了一遍。'); } }
+    if(S.flags.fridge==='fake'){ const c=yield say('林店長','「冷藏庫紀錄你寫 4.0°C？我剛進去看，7°C。」',['「……是我寫的，對不起。」','「可能門沒關好，我寫的時候是 4 度。」']); if(c===0){ add('t',-5); S.log.push('承認溫度紀錄造假，牛奶全報廢'); yield say('林店長','「紀錄寫假的，比超溫嚴重。」裡面八箱牛奶全部[[報廢]]。你一箱一箱登記。',null,15); } else { add('t',-20); add('f',-10); S.log.push('溫度紀錄造假還硬撐'); yield say('林店長','他看著你，沒再說話。八箱牛奶還是[[報廢]]，你一箱一箱登記。',null,15); } }
+    else if(S.flags.fridge==='watch'){ add('f',-5); yield say('林店長','「有記錄，但沒動作。差一半。」他叫阿哲去搬牛奶、叫維修。',null,2); }
+    else { add('t',5); yield say('林店長','「冷藏庫那件處理得好。維修 11 點來。」'); }
+    yield say('林店長','「去吧，[[交接單]]寫好再走。」',null,1); }},
+  {tgt:{obj:'R'},hint:'在收銀台寫交接單',pre:()=>{S.npcs.boss={x:17,y:3,dir:'l'};},scene:function*(){
+    setTime(570); yield say('09:30','[[交接單]]。[[午班]] 10:00 到，你有三行可以寫。');
+    const pool=[{t:'磨豆機 2 號：'+(S.flags.grinder==='one'?'故障貼著，待修':'已清豆倉，建議每週拆洗'),v:6},{t:'義式機今日刻度，萃取 '+S.grind.t+' 秒',v:6},{t:'冷藏庫 7.8°C 超溫，'+(S.flags.fridge==='fixed'?'牛奶在前場，維修 11 點':'待處理'),v:6},{t:'老張今天有來，心情不錯',v:0},{t:'可頌中午前會賣完',v:1},{t:'米亞牛奶站可以放心',v:S.flags.fifo||S.flags.oat?3:0}];
+    let left=pool.slice(); for(let i=1;i<=3;i++){ const c=yield say('交接單',`第 ${i} 行要寫什麼？`,left.map(p=>p.t),1); const pick=left.splice(c,1)[0]; add('t',pick.v||-2); }
+    const score=pool.filter(p=>!left.includes(p)).reduce((a,p)=>a+p.v,0);
+    if(score>=15){ S.log.push('交接單寫到重點'); yield say('小薰','她看完，點頭。「午班看到這張會謝謝你。」'); } else if(score>=8) yield say('小薰','「冷藏庫那行呢？」你補上去。',null,2); else { add('t',-5); S.log.push('交接單漏了重點'); yield say('小薰','「老張心情好，午班需要知道嗎？」她自己重寫了兩行。',null,3); } }},
+  {tgt:{npc:'xun'},hint:'跟小薰說你要下班了',pre:()=>{S.npcs.xun={x:11,y:3,dir:'d'};},scene:function*(){
+    setTime(600); yield say('小薰','「午班到了。你下班。」'); yield say('小薰','「明天早班還是你。磨豆機 2 號，記得看一眼。」'); yield say('','你脫下圍裙，走出店門。外面已經是上班的人潮，每個人手上都有一杯。有幾杯是你做的。',null,0); }},
+];
+
+// ===================== SCENES: lead (班長) =====================
+
+// ===================== SCENES: back (後場) =====================
+
+// ===================== SCENES: manager (店長) =====================
+
+// ===================== 共用：客製化收費彩蛋 =====================
+const FEE={ asked:0 };
+function* feeExplain(who){
+  const c=yield say(who||'客人','「去冰[[去冰補滿]]要加 15 塊？那我去冰補水呢？」',['「補水不用。補奶才要，[[客製化服務費]]。」','「……我查一下。」（你也不確定）','「總部說每杯都有[[標準配方]]，經過風味測試。」']);
+  FEE.asked++;
+  if(c===0){ add('s',4); add('t',2); S.log.push('把 15 元的規則講清楚'); yield say(who||'客人','「所以是奶要錢，水不用。」他想了三秒。「那給我水。」你補了水。這杯沒有多收，但也沒有人比較開心。',null,2); }
+  else if(c===1){ add('s',-4); S.flags.feeConfused=true; S.log.push('15 元規則自己也搞混'); yield say('小薰','她從旁邊探頭：「少冰不用，去冰補奶才要。公告貼在那邊，上週才改的。」客人看著那張 A4 紙，紙上有三處用立可白塗過。',null,3); }
+  else { add('s',-8); add('t',-2); S.flags.feeScript=true; S.log.push('照總部稿子念風味測試'); yield say(who||'客人','「風味測試。」他重複了一次，把半杯的飲料舉到眼睛高度，拍了一張照。你知道這張照片今晚會在哪裡出現。',null,2); }
+}
+
+// ===================== 突發事件池（每班抽兩個） =====================
+const EVENTS=[
+  {id:'halfcup', tgt:{obj:'R'}, hint:'收銀台有人拿著半杯飲料', roles:['barista','lead','manager'], scene:function*(){
+    yield say('客人','「這杯，大杯去冰。」她把杯子放在吧台上。液面停在杯身一半。「我付大杯的錢。」');
+    const c=yield say('','',['「我幫你補奶，這杯不收 15 元。」','「公告有寫，補奶要加 15 元。」','「我幫你補水，不收費。」','「你可以點少冰，少冰不用錢。」']);
+    if(c===0){ add('s',8); add('t',3); S.flags.feeWaived=(S.flags.feeWaived||0)+1; S.log.push('去冰補滿沒收 15 元'); yield say('客人','「……謝謝。」她看了你的名牌一眼。你知道這 15 塊之後會從哪裡被問起。',null,2); }
+    else if(c===1){ add('s',-10); S.flags.halfcupPhoto=true; S.log.push('半杯飲料照公告收費'); yield say('客人','她沒說話，把杯子轉到 logo 朝前，拍了一張。你看見她的手機螢幕上已經有一篇草稿，標題是「半杯」。',null,2); }
+    else if(c===2){ add('s',2); S.log.push('去冰補水'); yield say('客人','「水。」她喝了一口。「這杯本來就該是這個量嗎？」你不知道怎麼回答，因為[[標準配方]]沒有寫去冰。',null,2); }
+    else { add('s',-2); S.log.push('建議客人改點少冰'); yield say('客人','「所以我要花 15 塊買不加冰的權利，或是免費買一點冰。」她點頭，像是終於理解了什麼。',null,2); } }},
+  {id:'feeconfuse', tgt:{obj:'R'}, hint:'米亞在收銀台揮手', roles:['barista','lead'], pre:()=>{S.npcs.mia={x:2,y:4,dir:'d'};}, scene:function*(){
+    yield say('米亞','「學長姊，這位點冰美式少冰，要收 15 嗎？我按下去了……」螢幕上已經多了一行「客製化服務費 15」。');
+    const c=yield say('','',['「少冰不用。退掉，跟客人道歉。」','「按都按了，就收吧。」','「美式補什麼奶？給他水。」']);
+    if(c===0){ add('s',5); add('t',6); S.log.push('退掉誤收的 15 元'); yield say('客人','「沒關係，你們自己也搞不清楚吧。」他說這句的時候語氣是同情的。這比生氣更難受。',null,3); }
+    else if(c===1){ add('s',-12); add('f',-3); S.flags.feeWrong=true; S.log.push('少冰也收了 15 元'); yield say('客人','他付了。收據上那一行他拍了照。',null,2); }
+    else { add('s',3); S.log.push('美式補水不收費'); yield say('米亞','「對喔，美式補奶就不是美式了。」她把 15 元退掉，寫了一張便利貼貼在螢幕邊：「美式＝水」。',null,3); } }},
+  {id:'cardrefund', tgt:{obj:'R'}, hint:'有人要退儲值卡', roles:['lead','manager'], scene:function*(){
+    yield say('客人','「我要把[[隨行卡]]的錢退掉。」他把卡放在桌上。「全部。」');
+    const c=yield say('','卡裡有 2,340 元。退費規定：扣 3% 手續費，14 到 20 個工作天匯款。',['照規定說明：扣 3%、等 14 到 20 個工作天','「建議你把餘額喝完，點數換完再退，比較划算。」','「可以問一下為什麼嗎？」']);
+    if(c===0){ add('f',3); add('s',-5); S.log.push('照規定說明退卡'); yield say('客人','「所以我把錢借你們放，拿回來還要付你們錢，再等三個禮拜。」他笑了。「好啊。」他填了表。',null,6); }
+    else if(c===1){ add('s',6); add('t',2); S.log.push('建議客人喝完再退'); yield say('客人','「……也是。」他收回卡，點了一杯大杯去冰。然後問你補奶要不要 15 塊。',null,4); yield* feeExplain(); }
+    else { add('s',3); add('t',3); S.log.push('問客人退卡原因'); yield say('客人','「沒有為什麼。就是覺得不被需要了。」他說完自己笑出來。「好像在分手。」你也笑了。他還是退了。',null,5); } }},
+  {id:'inspector', tgt:{obj:'O'}, hint:'門口有個拿資料夾的人', roles:['lead','manager','back'], pre:()=>{S.npcs.insp={x:7,y:10,dir:'u'};}, scene:function*(){
+    yield say('稽查員','「消保官。有人檢舉去冰飲料容量明顯不合理。你們有在點餐前告知去冰後的容量嗎？」');
+    const c=yield say('','',['「有，公告在這。」指那張 A4','「有口頭告知。」（其實沒有每次）','「沒有。我們會補。」']);
+    if(c===0){ add('f',5); S.log.push('出示公告給消保官'); yield say('稽查員','他看了那張紙。「這張字比價目表小一半，而且貼在收銀機後面。」他拍了照。「不算明顯。」',null,8); }
+    else if(c===1){ add('f',-10); add('t',-5); S.flags.liedInsp=true; S.log.push('對消保官說有口頭告知'); yield say('稽查員','「每一杯？」他看著後面排隊的六個人。「那我等一下站這裡聽。」他真的站了十五分鐘。',null,15); }
+    else { add('f',8); add('t',5); S.log.push('承認沒告知，承諾改善'); yield say('稽查員','「好。寫在點餐那一面，字跟價錢一樣大。」他留了一張單子，不是罰單。',null,6); }
+    S.npcs.insp=null; }},
+  {id:'delivery', tgt:{obj:'R'}, hint:'外送員在門口按喇叭', roles:['barista','lead','back'], pre:()=>{S.npcs.cust={x:7,y:10,dir:'u'};}, scene:function*(){
+    yield say('外送員','「三杯，單號 7781，等五分鐘了。」他的手機一直震。「下一單在三公里外。」');
+    const c=yield say('','那三杯還沒開始做，前面還有六張單。',['插隊先做這三杯','「照順序，大概還要六分鐘。」','先做一杯給他，剩下兩杯等']);
+    if(c===0){ add('s',5); add('t',-4); S.log.push('外送單插隊'); yield say('','你做了。排隊第一個的客人看著你把三杯外送先推出去，沒說話，但他的眼神說了。',null,4); }
+    else if(c===1){ add('s',-6); S.log.push('外送照順序等'); yield say('外送員','他沒等，取消了訂單。三杯做好的飲料沒有人來拿。[[報廢]]。',null,6); }
+    else { add('s',-3); add('t',2); yield say('外送員','「一杯有什麼用。」他還是等了。六分鐘。他的下一單被系統轉給別人。',null,6); }
+    S.npcs.cust=null; }},
+  {id:'birthday', tgt:{obj:'R'}, hint:'老張今天看起來不一樣', roles:['barista','lead','back','manager'], pre:()=>{S.npcs.zhang={x:1,y:6,dir:'u'};}, scene:function*(){
+    yield say('老張','「[[老樣子]]。」他今天穿了襯衫，上面有一枚別針。「今天生日。」他像是順便講的。');
+    const c=yield say('','',['「這杯我請。生日快樂。」','「生日快樂！」照常收費','在杯子上畫一個蛋糕']);
+    if(c===0){ add('s',5); add('t',4); S.flags.zhangBday=true; S.log.push('請老張喝生日咖啡'); yield say('老張','「不用。」他還是付了，但把找的零錢放進小費罐。零錢剛好是一杯美式。',null,3); }
+    else if(c===1){ add('s',1); yield say('老張','「謝謝。」他坐到老位置。今天他沒看報紙，看窗外。',null,2); }
+    else { add('s',4); add('t',3); S.flags.zhangBday=true; S.log.push('在老張杯子上畫蛋糕'); yield say('老張','他看了杯子很久。「你畫的？」他把杯套拆下來放進口袋，杯子沒有套就拿去喝。',null,3); }
+    S.npcs.zhang=null; }},
+  {id:'blackout', tgt:{obj:'E'}, hint:'燈閃了一下', roles:['barista','lead','back','manager'], scene:function*(){
+    yield say('','燈滅了。義式機的面板也暗了。三秒後亮回來，義式機重新開機，鍋爐壓力從零開始。');
+    const c=yield say('','鍋爐要十二分鐘才會回到工作壓力。排隊的人在看你。',['廣播：「機器重開需要十分鐘，可以先點冷萃和茶。」','什麼都不說，先做能做的','把排隊的人請到座位，一桌一桌送水']);
+    if(c===0){ add('s',6); add('t',3); S.log.push('停電後主動廣播'); yield say('','有四個人改點冷萃。有兩個人走了。沒有人生氣。',null,12); }
+    else if(c===1){ add('s',-8); S.log.push('停電後沒說明'); yield say('客人','「所以我的拿鐵呢？」第三個人問的時候，你才開始解釋。',null,12); }
+    else { add('s',3); add('t',5); S.log.push('停電時送水'); yield say('','你端著水走了一圈。有個客人說這是他第一次在這裡被服務到座位。你不確定這是不是稱讚。',null,14); } }},
+  {id:'influencer', tgt:{obj:'P'}, hint:'有人在點心櫃前架腳架', roles:['barista','lead','manager'], pre:()=>{S.npcs.cust={x:8,y:6,dir:'u'};}, scene:function*(){
+    yield say('客人','她架好腳架，鏡頭對著點心櫃和你。「我在拍去冰實測。可以請你做一杯大杯去冰給我看液面嗎？」');
+    const c=yield say('','',['照做，然後主動補水到滿','「不好意思，店內不能架腳架。」','照做，告訴她補奶要 15 元','叫 SSV 來處理']);
+    if(c===0){ add('s',6); S.flags.influencerGood=true; S.log.push('直播實測：補水補滿'); yield say('客人','「欸，這間補滿了欸。」她對著鏡頭說。留言在滾。你的名牌入鏡了三秒。',null,5); }
+    else if(c===1){ add('s',-4); add('f',2); S.log.push('請網紅收腳架'); yield say('客人','「好喔。」她改用手持。拍到的畫面是你的手和一杯半滿的飲料。',null,4); }
+    else { add('s',-10); S.flags.influencerBad=true; S.log.push('直播實測：照收 15 元'); yield say('客人','「十五塊。」她對鏡頭重複。「大家聽到了嗎？」你聽到了。',null,4); }
+    if(c===3){ add('t',2); S.log.push('叫 SSV 處理網紅'); yield say('小薰','她來了，笑著說可以拍，但不要拍到其他客人。然後她做了一杯，補水，補滿。「這杯算我的。」',null,6); }
+    S.npcs.cust=null; }},
+  {id:'yellow', tgt:{obj:'E'}, hint:'義式機面板有東西在閃', roles:['barista','lead','back','manager'], scene:function*(){
+    const c=yield say('義式機','[[黃燈]]：右側[[沖煮頭]]溫度偏低 2°C。還能用，萃出來會偏酸一點點。',['停右側，單用左側，報修','調整配方：磨細一點補回來','先不管，寫交接']);
+    if(c===0){ add('q',5); add('s',-5); S.log.push('黃燈：停用一側報修'); yield say('','慢一點，但每杯都對。',null,4); }
+    else if(c===1){ add('q',3); add('t',2); S.log.push('黃燈：用研磨補償'); yield say('','你磨細了半格。萃取時間從 27 秒到 30 秒。喝起來對了。這招阿哲教的。',null,5); }
+    else { add('q',-6); S.log.push('黃燈：先不管'); yield say('','黃燈一直閃。你習慣了。這是最危險的一種。',null,1); } }},
+  {id:'wifi', tgt:{obj:'R'}, hint:'POS 轉圈圈', roles:['barista','lead','manager'], scene:function*(){
+    const c=yield say('POS','網路斷了。[[行動點餐]]的單進不來，刷卡機也在等。排隊的人開始掏現金。',['切手機熱點給 POS','開收現金，手寫單','請客人等，網路應該很快回來']);
+    if(c===0){ add('s',8); add('t',3); S.log.push('斷網：手機熱點救場'); yield say('','你的手機這個月的流量在這十五分鐘用掉一半。POS 活了。',null,6); }
+    else if(c===1){ add('s',2); add('f',-3); S.log.push('斷網：手寫單收現金'); yield say('','手寫了十一張單。結帳時[[現金短溢]]會很有趣。',null,10); }
+    else { add('s',-8); S.log.push('斷網：等'); yield say('','網路二十分鐘後回來。排隊的人沒有。',null,20); } }},
+  {id:'spill', tgt:{obj:'M'}, hint:'牛奶站那邊有聲音', roles:['barista','back','lead'], scene:function*(){
+    const c=yield say('','一整瓶燕麥奶倒在地上。一公升。白色的一灘往客席區流。',['先拉警示牌、拖地，再回站','先回站做完手上的，等一下再拖','叫 CS 來處理']);
+    if(c===0){ add('f',8); add('s',-4); S.log.push('打翻燕麥奶：先清'); yield say('','拖了四分鐘。沒有人滑倒。[[報廢]]一瓶，登記。',null,5); }
+    else if(c===1){ add('f',-12); S.log.push('打翻燕麥奶：先不清'); yield say('客人','有個客人踩到，沒跌倒，但鞋底在地上留了一排白腳印到門口。',null,3); }
+    else { add('t',-3); add('f',4); yield say('阿哲','他來了，看了一眼。「你打翻的？」他拖了。你欠他一次。',null,4); } }},
+  {id:'headoffice', tgt:{obj:'D'}, hint:'總部傳來新公告', roles:['lead','manager'], scene:function*(){
+    yield say('總部（信件）','「有關客製化服務費之說明：為維持飲品一致性，各項調整依服務項目計價。請門市依附件話術回應顧客詢問。」附件是一頁 Q&A，第一題是「為什麼要收 15 元」，答案有六行，沒有一行提到錢。');
+    const c=yield say('','',['印出來貼在收銀機後面','轉成一句人話教給大家：「補奶 15，補水免費，少冰免費。」','回信問：「去冰後的容量要不要寫在價目表上？」']);
+    if(c===0){ add('f',2); add('s',-3); S.log.push('照總部話術貼公告'); yield say('','貼好了。字很小。',null,3); }
+    else if(c===1){ add('t',8); add('s',4); S.flags.feeHuman=true; S.log.push('把公告翻成一句人話'); yield say('米亞','「這樣我就記得了。」她寫在手背上。',null,4); }
+    else { add('t',5); S.flags.askedHQ=true; S.log.push('回信問總部容量標示'); yield say('總部（回信）','三天後回：「已收到您的建議。」',null,2); } }},
+  {id:'review', tgt:{obj:'D'}, hint:'手機跳出一則新評論', roles:['lead','manager'], scene:function*(){
+    yield say('評論','一星。「大杯去冰只有半杯，補奶還要 15。店員態度很好，但公司不行。」');
+    const c=yield say('','',['回覆：道歉，並說明補水免費、少冰免費','回覆：複製總部話術','不回覆']);
+    if(c===0){ add('s',5); add('t',2); S.log.push('認真回覆一星評論'); yield say('','她改成三星。備註：「店員很好，還是不懂為什麼半杯。」',null,5); }
+    else if(c===1){ add('s',-5); S.log.push('用總部話術回評論'); yield say('','底下多了八個讚和一則回覆：「風味測試 www」。',null,3); }
+    else { add('s',-2); yield say('','評論留在那裡。下一個客人進門前會先看到它。',null,0); } }},
+  {id:'oatshort', tgt:{obj:'M'}, hint:'燕麥奶剩最後一瓶', roles:['barista','back'], scene:function*(){
+    const c=yield say('牛奶站','燕麥奶剩一瓶。今天還有四小時。隔壁店有多。',['打給隔壁店借兩瓶，自己走過去拿','改口「燕麥奶售完」','先用，賣完再說']);
+    if(c===0){ add('s',6); add('t',3); S.log.push('去隔壁店借燕麥奶'); yield say('','走路七分鐘。隔壁的 SSV 說「你們也缺？」然後遞給你三瓶。',null,15); }
+    else if(c===1){ add('s',-5); S.log.push('燕麥奶提早售完'); yield say('','有三個客人聽到售完就走了。其中一個說了「又」。',null,2); }
+    else { add('s',-3); yield say('','第四十分鐘賣完。接下來的三個小時每個人都問。',null,2); } }},
+  {id:'kid', tgt:{obj:'P'}, hint:'有個小孩趴在點心櫃上', roles:['barista','lead','back','manager'], pre:()=>{S.npcs.cust={x:8,y:6,dir:'u'};}, scene:function*(){
+    yield say('','一個五歲左右的小孩把臉貼在點心櫃玻璃上，手印一路從左邊到右邊。他媽媽在排隊，沒看到。');
+    const c=yield say('','',['蹲下來問他想看哪一個','跟媽媽說一聲','等他們走再擦']);
+    if(c===0){ add('s',4); add('t',3); S.log.push('陪小孩看點心櫃'); yield say('小孩','「那個。」他指可頌。「它為什麼是彎的？」你解釋了一分鐘奶油層。他媽媽買了可頌。',null,4); }
+    else if(c===1){ add('s',-2); yield say('媽媽','「不好意思！」她把他拉走。小孩回頭看了可頌一眼。',null,2); }
+    else { add('f',-2); yield say('','手印留了二十分鐘。你擦的時候發現其中一個手印裡有半個指紋的巧克力。',null,3); }
+    S.npcs.cust=null; }},
+];
+function pickEvents(role,shift,n){
+  const pool=EVENTS.filter(e=>!e.roles||e.roles.includes(role)); const out=[]; const used=new Set(loadJ('cafe24hr.evseen',[]));
+  const fresh=pool.filter(e=>!used.has(e.id)); const src=fresh.length>=n?fresh:pool;
+  while(out.length<n&&src.length){ const i=Math.floor(Math.random()*src.length); out.push(src.splice(i,1)[0]); }
+  out.forEach(e=>used.add(e.id)); saveJ('cafe24hr.evseen',[...used].slice(-10));
+  return out.map(e=>({tgt:e.tgt,hint:'（突發）'+e.hint,pre:e.pre,scene:e.scene,ev:true}));
+}
+
+// ===================== 同事評語 & 隱藏結局 =====================
+function coworkerComments(){
+  const m=S.metrics,f=S.flags,out=[];
+  const pick=(who,txt)=>out.push([who,txt]);
+  if(m.q>=70) pick('阿哲','「今天的濃縮，我喝得出來是誰校的。」');
+  else if(m.q<40) pick('阿哲','「明天校正你再磨一杯給我喝，我不說話，你自己喝。」');
+  if(m.s>=70) pick('小薰','「尖峰沒有一張單超過六分鐘。你知道這多難嗎？」');
+  else if(m.s<40) pick('小薰','「有客人在門口等到自己走掉。我們沒看到，但他們看到了我們。」');
+  if(m.f>=70) pick('林店長','「紀錄本我翻過了。每一格都是真的。這比數字重要。」');
+  else if(m.f<40) pick('林店長','「紀錄本我翻過了。有幾格，我寧願它是空白的。」');
+  if(m.t>=70) pick('米亞','「今天謝謝。我回家會把學到的寫下來。」');
+  else if(m.t<40) pick('米亞','「……明天我會早一點到。」她沒有看你。');
+  if(f.feeWaived) pick('小薰',`「你今天沒收 ${f.feeWaived} 次 15 塊。我沒看到。總部也沒看到。」`);
+  if(f.feeScript||f.halfcupPhoto||f.influencerBad) pick('老張','「我喝了二十年。今天第一次覺得這杯咖啡在跟我算帳。」');
+  if(f.feeHuman) pick('米亞','「補奶 15、補水免費、少冰免費。我今天講了四十次，一次都沒錯。」');
+  if(f.zhangBday) pick('老張','「杯套我留著。」');
+  if(f.fridge==='fake'||f.fake||f.fakeSign||f.fakeLabel||f.lied||f.liedInsp) pick('林店長','「有一件事你知道、我知道。我希望明天只有你知道，而且你會改。」');
+  if(!out.length) pick('小薰','「平平安安的一班。這種班最難寫交接。」');
+  return out.slice(0,4);
+}
+const HIDDEN=[
+  {id:'noFee', name:'這間綠色咖啡廳去冰補滿不用加 15 元', test:d=>(d.flags.feeWaived||0)>=2&&!d.flags.feeScript&&!d.flags.halfcupPhoto&&!d.flags.feeWrong, text:'三個班下來，你一次都沒讓客人為半杯飲料多付 15 塊。總部的 Q&A 還貼在收銀機後面，字很小，沒有人再去看它。有個客人在評論寫：「這間補滿。」沒有寫店名，但大家都知道是哪一間。'},
+  {id:'honest', name:'每一格都是真的', test:d=>!(d.flags.fridge==='fake'||d.flags.fake||d.flags.fakeSign||d.flags.fakeLabel||d.flags.lied||d.flags.liedInsp||d.flags.pocket)&&d.avgF>=60, text:'溫度紀錄、清潔表、現金表、驗收單。一整天，你沒有在任何一格寫下不是真的數字。沒有人會為這件事頒獎。但三年後衛生稽查翻到這一天，會翻得很快。'},
+  {id:'fridge', name:'冷藏庫守護者', test:d=>d.flags.fridge==='fixed'&&d.flags.fridgeEve, text:'早上你把牛奶搬到前場，晚上你回去看了那顆黃燈。壓縮機隔天換了。八箱牛奶活了下來。這是今天最沒有人知道、也最重要的事。'},
+  {id:'mia', name:'米亞的第三天', test:d=>(d.flags.fifo||d.flags.oat)&&d.flags.coached!==false&&d.avgT>=65, text:'先進先出、燕麥奶發泡、念瓶身。她今天學了三件事，都是你教的。半年後她會教下一個新人同樣的三件事，用你的句子。'},
+  {id:'viral', name:'風味測試', test:d=>d.flags.feeScript&&(d.flags.halfcupPhoto||d.flags.influencerBad), text:'那張半杯的照片今晚八萬人按讚。底下最多人回的留言是「風味測試 www」。總部明天會發第二版 Q&A。你的名牌在照片角落，糊的，但你認得出來。'},
+  {id:'late', name:'下班未遂', test:d=>d.lateMin>=40, text:`今天累計晚下班 ${0} 分鐘。每一次都是「再一下就好」。鐵捲門放下的時候，便利商店的店員跟你點頭，像兩個同業。`},
+];
+function hiddenEndings(){
+  const d=Object.assign({},DAY); d.avgF=DAY.sumF/DAY.shifts; d.avgT=DAY.sumT/DAY.shifts; d.lateMin=DAY.lateMin||0;
+  return HIDDEN.filter(h=>h.test(d)).map(h=>({name:h.name,text:h.text.replace('${0}',d.lateMin)}));
+}
+
+// ===================== 共用小場景 =====================
+function* latteComplaint(who,issue){
+  // [[LATTE]] 客訴五步驟：聽、認同、行動、謝、解釋
+  yield say(who,issue);
+  const a=yield say('','第一步。',['先聽完，不打斷','「不好意思，我馬上重做。」','「這個是標準做法。」']);
+  if(a===0){ add('s',3); yield say(who,'他講了一分半。講到後面自己放慢了。你點頭。',null,2); }
+  else if(a===1){ add('s',-2); yield say(who,'「你還沒聽我說完。」',null,1); }
+  else { add('s',-8); yield say(who,'「標準。」他把這兩個字咬得很清楚。',null,1); }
+  const b=yield say('','第二步。',['「我懂，趕時間的時候拿到不對的東西真的很煩。」','「嗯嗯。」','「可是我們人很多。」']);
+  if(b===0){ add('s',4); add('t',2); }
+  else if(b===2){ add('s',-6); }
+  const c=yield say('','第三步。',['重做＋退費＋一張飲料券','重做','「要不然我幫你補一點？」']);
+  if(c===0){ add('s',6); add('t',2); S.flags.latteFull=(S.flags.latteFull||0)+1; S.log.push('LATTE 五步處理客訴'); yield say(who,'「……不用券。」他拿了。「謝謝。」你說謝謝他告訴你們。然後你解釋了為什麼會發生。他點頭，走了。',null,4); }
+  else if(c===1){ add('s',2); yield say(who,'他拿了重做的，走了。沒有謝謝。你也沒有。',null,3); }
+  else { add('s',-5); yield say(who,'「補？」他看著那杯。你知道這杯接下來會出現在哪裡。',null,2); }
+}
+function* partnerDrink(){
+  const c=yield say('','休息十分鐘。[[夥伴飲料]]：當班可以做一杯自己的。',['一杯冷萃，不加東西，站著喝完','做一杯有六個客製化的，自己試新配方','不喝，把時間拿去補杯蓋']);
+  if(c===0){ add('t',2); yield say('','三分鐘。冷的。你想起這是你今天第一口水以外的東西。',null,4); }
+  else if(c===1){ add('q',3); S.flags.secretMenu=true; yield say('','燕麥奶、少糖、多一份濃縮、焦糖、鹽、冰塊八分。你喝了一口。不好喝。但你現在知道客人點這種的時候在想什麼了。',null,6); }
+  else { add('s',2); add('t',-2); yield say('小薰','「你的休息呢？」她把一杯水放在你旁邊。「至少喝這個。」',null,3); }
+}
+function* beanTasting(){
+  yield say('小薰','「新豆到了。[[咖啡品嚐]]四步驟，你帶米亞。」她把黑圍裙的帶子重新綁了一次。');
+  const steps=[['聞','「先聞。」米亞聞了。「……咖啡味。」'],['啜','「啜，大聲一點，讓它噴到整個舌頭。」米亞啜了，臉紅了。'],['品','「酸在哪裡？甜在哪裡？」「前面酸、後面有點……花生？」'],['描述','「用你自己的話。」「像外婆家的午後。」小薰點頭：「比『有層次』好。」']];
+  let good=0;
+  for(const [k,t] of steps){ const c=yield say('你',`${k}。`,['照步驟帶她做','跳過這步，趕時間']); if(c===0){ good++; yield say('',t,null,2); } }
+  if(good===4){ add('q',5); add('t',6); S.flags.tasting=true; S.log.push('完整帶完咖啡品嚐'); yield say('米亞','「我可以跟客人講『外婆家的午後』嗎？」你說可以，但先確認客人有外婆。',null,1); }
+  else { add('t',-2); yield say('小薰','「跳過的那一步，她以後會在客人面前跳過。」',null,1); }
+}
+
+// ===================== 咖啡師 =====================
+SC.barista.noon=()=>[
+  {tgt:{obj:'T'},hint:'打卡，然後去後場吃便當',scene:function*(){ yield say('打卡機','嗶。'+DAY.name+'，12:00。午班。便當在微波爐裡，還有十一分鐘才到[[尖峰]]。',null,1); }},
+  {tgt:{obj:'S'},hint:'去後場水槽旁邊吃便當',scene:function*(){
+    yield say('12:04','便當吃到一半。排骨還是熱的。'); yield say('小薰','「冰飲站爆了！米亞一個人。」',null,5);
+    const c=yield say('','',['放下便當，上冰飲站','「再三分鐘，吃完就去。」','邊走邊吃最後兩口']);
+    if(c===0){ add('t',6); S.log.push('便當吃一半就上站'); yield say('','你把蓋子蓋上。這個便當下午三點才會再見到你。',null,0); }
+    else if(c===1){ add('t',-6); add('s',-5); S.log.push('便當吃完才上站'); yield say('','你吃完了。站上去的時候米亞的眼眶是紅的。',null,3); }
+    else { add('f',-4); add('t',2); yield say('小薰','「嘴巴擦一下。」她遞給你紙巾，沒有多說。',null,1); } }},
+  {tgt:{obj:'E'},hint:'上冰飲站',pre:()=>{S.npcs.mia={x:8,y:3,dir:'d'};S.npcs.xun={x:2,y:4,dir:'d'};S.npcs.cust={x:5,y:6,dir:'u'};},scene:function*(){
+    setTime(735); yield say('12:15','午餐潮。隊伍是上班族的灰藍色。[[行動點餐]]的單子比現場還多。');
+    yield* orders([3,2,4]);
+    yield* feeExplain('上班族');
+    const c=yield say('單子','「大杯焦糖瑪奇朵，去冰，燕麥奶，少糖，多一份濃縮，焦糖醬多，不要奶泡。」這張單的客製化欄位比飲料名字還長。',['照單做，一項一項確認','做一杯「差不多」的','問客人：「你確定不要奶泡？瑪奇朵就是奶泡。」']);
+    if(c===0){ add('q',6); add('s',-3); S.log.push('七項客製化全部做對'); yield say('客人','「謝謝。」她喝了一口，沒有表情。你不知道對不對，但她沒回來。',null,4); }
+    else if(c===1){ add('q',-10); S.log.push('客製化做「差不多」'); yield say('客人','「這有奶泡。」她回來了。你重做。多一份濃縮的那份你忘了加。她又回來了。',null,6); }
+    else { add('s',2); add('t',1); yield say('客人','「……我不知道。」她想了一下。「那就要奶泡。」你學到：有時候客製化是一種詢問。',null,2); } }},
+  {tgt:{npc:'mia'},hint:'米亞那邊有聲音',pre:()=>{S.npcs.mia={x:9,y:2,dir:'u'};S.npcs.cust=null;},scene:function*(){
+    setTime(800); yield say('13:20','「啊——」米亞的手從蒸氣棒旁邊縮回來。手背紅了一片。');
+    const c=yield say('','',['沖冷水十分鐘，你接她的站','「先沖水，等一下再回來。」','「小心一點，繼續。」']);
+    if(c===0){ add('t',10); add('f',5); S.log.push('米亞燙傷，接她的站'); yield say('米亞','「對不起……」你說不用。小薰拿來燙傷藥膏，登記在意外紀錄。你一個人做兩站，十分鐘。',null,10); }
+    else if(c===1){ add('t',3); S.log.push('叫米亞先沖水'); yield say('米亞','她沖了五分鐘就回來了，手還是紅的。小薰看到，叫她去坐。',null,5); }
+    else { add('t',-15); add('f',-10); S.log.push('米亞燙傷叫她繼續'); yield say('小薰','「你在幹嘛？」小薰把米亞拉下站，瞪了你一眼。',null,3); } }},
+  {tgt:{obj:'R'},hint:'收銀台有人要找你',pre:()=>{S.npcs.cust={x:1,y:6,dir:'u'};},scene:function*(){
+    setTime(830); yield* latteComplaint('客人','「我點去冰，拿到正常冰。我趕時間。這已經是這個月第二次了。」'); S.npcs.cust=null; }},
+  {tgt:{obj:'E'},hint:'義式機好像在漏水',scene:function*(){
+    setTime(870); const c=yield say('14:30','左邊的[[沖煮頭]]在漏水，不多，一滴一滴。墊圈老化。離峰，但客人還是一直來。',['先停左邊，單用右邊，叫維修','繼續用，關店再處理','自己換墊圈（你看過阿哲換）']);
+    if(c===0){ add('f',5); add('s',-3); S.flags.wand='call'; S.log.push('沖煮頭漏水：停用一邊、報修'); yield say('','你貼上紙條，打給維修。對方說明早九點。',null,4); }
+    else if(c===1){ add('f',-8); S.flags.wand='ignore'; S.log.push('沖煮頭漏水：先不管'); yield say('','你把抹布墊在下面。抹布每二十分鐘就濕透一次。',null,1); }
+    else { add('q',5); add('t',5); S.flags.wand='diy'; S.log.push('自己換沖煮頭墊圈'); yield say('','你關機、放壓、拆下分水網。舊墊圈硬得像塑膠。換上新的，開機，不漏了。二十分鐘。',null,20); } }},
+  {tgt:{obj:'S'},hint:'休息十分鐘',scene:function*(){ setTime(890); yield* partnerDrink(); }},
+  {tgt:{obj:'D'},hint:'清潔表要簽',pre:()=>{S.npcs.boss={x:17,y:3,dir:'l'};},scene:function*(){
+    setTime(900); const c=yield say('15:00','清潔表：14:00 那格「蒸氣棒拆洗」沒人簽。你不確定有沒有人做。',['拆下來洗一遍，再簽','直接簽，應該有人做了','留空，寫在交接單']);
+    if(c===0){ add('f',10); S.log.push('蒸氣棒重洗再簽'); yield say('','蒸氣棒拆開，裡面有一層奶垢。沒人做。你洗了，簽了。',null,6); }
+    else if(c===1){ add('f',-20); S.flags.fakeSign=true; S.log.push('清潔表補簽沒做'); yield say('','你簽了。蒸氣棒裡的奶垢還在。',null,0); }
+    else { add('f',-3); S.log.push('清潔表留空交接'); yield say('','你寫在[[交接單]]上。晚班會看到，或者不會。',null,1); } }},
+  {tgt:{npc:'xun'},hint:'小薰說新豆到了',pre:()=>{S.npcs.xun={x:4,y:3,dir:'d'};S.npcs.mia={x:9,y:3,dir:'d'};},scene:function*(){ setTime(950); yield* beanTasting(); }},
+  {tgt:{npc:'xun'},hint:'跟小薰交接',pre:()=>{S.npcs.xun={x:11,y:3,dir:'d'};},scene:function*(){
+    setTime(1020); yield say('小薰','「晚班到了。」她看著清潔表。');
+    if(S.flags.fakeSign){ add('t',-10); yield say('小薰','「蒸氣棒你簽了？我剛拆開，裡面有奶垢。」她沒等你回答。'); }
+    if(S.flags.wand==='diy') yield say('小薰','「墊圈你換的？阿哲說換得比他好。」');
+    if(S.flags.latteFull) yield say('小薰','「下午那個客訴我在後面聽。五步都在。」');
+    yield say('','你拿起那個便當。排骨涼了。你站在後場吃完，十七點零六分。',null,0); }},
+];
+SC.barista.evening=()=>[
+  {tgt:{obj:'T'},hint:'打卡，晚班',scene:function*(){ yield say('打卡機','嗶。'+DAY.name+'，18:00。晚班。打烊 22:00，[[關店清單]]二十一項。',null,1); }},
+  {tgt:{npc:'xun'},hint:'找小薰看今晚的安排',scene:function*(){
+    yield say('小薰','「今晚三個人，20:00 米亞下班，剩我們兩個。阿哲是 [[CS]]，離峰先把[[備料]]做掉，明早的人會感謝你。」',null,2);
+    const c=yield say('小薰','「你先做什麼？」',['補糖漿、杯蓋、吸管','磨豆機清豆倉','先把客席區擦一遍']);
+    if(c===0){ add('t',4); S.log.push('離峰補備料'); yield say('','你把每一種糖漿都補到滿。明早的人不會知道，但他們不會缺。',null,8); }
+    else if(c===1){ add('q',5); S.log.push('離峰清豆倉'); yield say('','兩台[[豆倉]]都拆下來洗。2 號出口有一點結塊，剛開始。',null,10); }
+    else { add('s',2); yield say('','客席區的桌子有一桌黏黏的。你擦了三遍。',null,6); } }},
+  {tgt:{obj:'E'},hint:'晚間小尖峰',pre:()=>{S.npcs.cust={x:4,y:6,dir:'u'};},scene:function*(){
+    setTime(1140); yield say('19:00','下班後的人潮。沒有早上多，但每個人都想坐下來。');
+    yield* orders([3,0]);
+    const c=yield say('客人','「大杯去冰，補奶。」他把 15 塊先放在桌上。「我知道。」',['收下，做滿','「今天不用。」把錢推回去','收下，然後多給他一份濃縮']);
+    if(c===0){ add('f',2); yield say('客人','「嗯。」他拿了，走了。交易完成。沒有別的。',null,2); }
+    else if(c===1){ add('s',6); S.flags.feeWaived=(S.flags.feeWaived||0)+1; S.log.push('晚班沒收 15 元'); yield say('客人','「為什麼？」「今天不用。」他把 15 塊放進小費罐。',null,2); }
+    else { add('q',2); add('s',3); yield say('客人','他喝了一口，停了一下。「這杯比較濃？」「補奶費的服務。」他笑了。',null,2); }
+    S.npcs.cust=null; }},
+  {tgt:{obj:'R'},hint:'有個客人在收銀台等了很久',pre:()=>{S.npcs.cust={x:1,y:6,dir:'u'};},scene:function*(){
+    setTime(1170); yield* latteComplaint('客人','「我上週用 App 點了一杯沒拿到，錢扣了。打客服打不通。今天我來店裡。你們能處理嗎？」'); S.npcs.cust=null; }},
+  {tgt:{obj:'M'},hint:'20:00，米亞下班前',pre:()=>{S.npcs.mia={x:9,y:3,dir:'d'};},scene:function*(){
+    setTime(1200); const c=yield say('米亞','「學長姊，我想問……[[員工折扣]]可以買給朋友嗎？她在外面等。」',['「不行。折扣是你的，不是你朋友的。你可以請她，用你自己的錢。」','「一次沒關係。」','「問小薰。」']);
+    if(c===0){ add('t',5); add('f',3); S.log.push('跟米亞講清楚員工折扣'); yield say('米亞','「……好。」她用自己的錢請朋友喝了一杯。朋友說她很大方。她沒說折扣的事。',null,3); }
+    else if(c===1){ add('f',-8); add('t',-3); S.flags.discountAbuse=true; S.log.push('默許員工折扣買給朋友'); yield say('','POS 紀錄會記得這一杯。你會不會記得，看明天店長翻不翻。',null,2); }
+    else { add('t',1); yield say('小薰','「不行。」她連頭都沒抬。米亞點頭，好像早就知道答案。',null,2); }
+    yield say('','米亞下班。她走之前把蒸氣棒擦了兩次。',null,0); delete S.npcs.mia; }},
+  {tgt:{obj:'R'},hint:'21:50，門口有人',pre:()=>{S.npcs.cust={x:7,y:10,dir:'u'};},scene:function*(){
+    setTime(1310); const c=yield say('21:50','一個客人推門進來。「還有嗎？熱拿鐵。」義式機你已經[[反沖洗]]到一半。',['「有，請稍等。」重新開機做一杯','「不好意思，機器清到一半，只剩美式。」','「打烊了。」']);
+    if(c===0){ add('s',5); add('t',-3); S.log.push('打烊前十分鐘重開機做拿鐵'); yield say('客人','「謝謝。」他喝了一口，說今天很累。你重新反沖洗一次。',null,12); }
+    else if(c===1){ add('s',2); S.log.push('打烊前只提供美式'); yield say('客人','「美式也好。」',null,4); }
+    else { add('s',-8); S.log.push('21:50 拒絕客人'); yield say('客人','他看了一眼門上的營業時間，沒說話，走了。',null,1); }
+    S.npcs.cust=null; }},
+  {tgt:{obj:'g'},hint:'關店清單：磨豆機',scene:function*(){
+    const c=yield say('關店清單','第 7 項：清[[豆倉]]。2 號出口有一點結塊，剛開始。',['拆下來洗，十分鐘','明早早班會校正，讓他們清']);
+    if(c===0){ add('q',5); S.log.push('關店清豆倉'); yield say('','你洗了。明早不會有人為這台打電話。',null,10); } else { add('q',-5); S.log.push('豆倉留給早班'); yield say('','你跳過第 7 項。',null,0); } }},
+  {tgt:{obj:'O'},hint:'關店清單做完，走到門口',pre:()=>{S.npcs.xun={x:2,y:4,dir:'d'};},scene:function*(){
+    setTime(1345); yield say('22:25','[[關店清單]]二十一項打完勾。你走到門口。'); yield say('阿哲（訊息）','「冷藏庫溫度又到 6.5 了，你們走之前看一下。」',null,1);
+    const c=yield say('','',['回去看，把溫度記下來、牛奶移前場','回訊：「明早的人會看。」']);
+    if(c===0){ add('f',10); S.flags.fridgeEve=true; S.log.push('關店前處理冷藏庫'); yield say('','6.5°C。你把明早要用的牛奶移到前場冰箱，記錄、簽名。十分鐘。',null,10); } else { add('f',-10); S.log.push('冷藏庫留給明早'); yield say('','你按下送出。',null,0); } }},
+  {tgt:{npc:'xun'},hint:'小薰在收銀台叫你',scene:function*(){
+    yield say('小薰','「現金少 50。你有收過現金嗎？」');
+    const c=yield say('','',['「有，19 點那個大叔。我查作廢單。」','「沒有，我都刷卡。」']);
+    if(c===0){ add('t',5); S.log.push('幫忙查現金短溢'); yield say('','[[作廢單]]裡有一筆 50 元，19:12。那杯做錯重做的美式，退了現金沒登記。',null,6); } else { add('t',-3); yield say('小薰','「好。我自己查。」她查了八分鐘。',null,8); } }},
+  {tgt:{obj:'E'},hint:'最後一眼，義式機',pre:()=>{S.npcs.xun={x:1,y:3,dir:'d'};},scene:function*(){
+    setTime(1380); yield say('23:00','你關燈前看了義式機一眼。面板上有一顆[[黃燈]]：鍋爐壓力偏低。');
+    const c=yield say('','',['寫進交接單，標「黃燈」','明天再說']);
+    if(c===0){ add('t',6); S.log.push('黃燈寫進交接單'); yield say('','你寫下：「義式機鍋爐黃燈，23:00。」',null,2); } else { add('t',-6); S.log.push('黃燈沒寫'); yield say('','你關燈。黃燈在黑暗裡還亮著。',null,0); }
+    yield say('','小薰設[[保全]]，鎖門。街上只剩便利商店。你走回家，手上沒有杯子。',null,0); }},
+];
+
+// ===================== SSV 值班經理 =====================
+SC.lead.morning=()=>[
+  {tgt:{obj:'O'},hint:'05:55，開鐵門、解保全',scene:function*(){ yield say('05:55','鐵捲門拉到一半卡了一下，又上去了。[[保全]]面板嗶嗶叫，你輸密碼。三十秒內沒輸對，保全公司會打來。',null,3); yield say('','燈一盞一盞亮。這家店現在是你的。[[十分鐘規則]]：07:00 開門，06:50 門就要能開。',null,2); }},
+  {tgt:{obj:'R'},hint:'點零用金',scene:function*(){
+    const c=yield say('收銀機','[[零用金]]應該是 5,000。你數了兩次：4,800。昨晚的結帳紀錄寫 5,000。',['再數一次，查昨晚的作廢單','先記「短 200」，簽名，開店','從自己皮夾補 200']);
+    if(c===0){ add('t',5); add('f',5); S.log.push('零用金短 200：查作廢單'); yield say('','[[作廢單]]：昨晚 21:40 一筆現金退 200，沒登記在[[現金短溢]]表。你補上去，寫「待確認」。',null,8); }
+    else if(c===1){ add('t',2); S.log.push('零用金短 200：先記錄'); yield say('','你寫下 4,800，簽名。店長會看到。',null,2); }
+    else { add('t',-15); S.flags.pocket=true; S.log.push('自己掏錢補零用金'); yield say('','你放了兩張一百進去。這件事從此沒人知道，包括該知道的人。',null,1); } }},
+  {tgt:{npc:'zhe'},hint:'阿哲在後場，排今天的站位',pre:()=>{S.npcs.zhe={x:15,y:3,dir:'d'};},scene:function*(){
+    yield say('阿哲','「米亞還沒到，她排 06:00。」現在 06:12。');
+    const c=yield say('','',['打電話給她','先開店，等她到再說','傳訊息：「到了嗎？」']);
+    if(c===0){ add('t',3); S.log.push('打電話叫醒米亞'); yield say('米亞（電話）','「……我睡過頭了！二十分鐘！」她到的時候是 06:38，頭髮是濕的。',null,3); S.flags.miaLate=true; S.npcs.mia={x:7,y:10,dir:'u'}; }
+    else if(c===1){ add('s',-5); S.log.push('沒聯絡遲到的米亞'); yield say('','她 06:55 到，什麼都沒說，你也沒問。',null,1); S.flags.miaLate=true; S.npcs.mia={x:7,y:10,dir:'u'}; }
+    else { add('t',1); S.log.push('傳訊息問米亞'); yield say('米亞（訊息）','「快到了！！」她 06:41 到。',null,2); S.flags.miaLate=true; S.npcs.mia={x:7,y:10,dir:'u'}; }
+    const d=yield say('阿哲','「[[站位]]怎麼排？」',['我點餐，阿哲濃縮，米亞牛奶','我濃縮，阿哲點餐，米亞牛奶','我濃縮＋牛奶，阿哲點餐，米亞出餐']);
+    if(d===0){ add('s',5); S.log.push('站位：自己點餐'); } else if(d===1){ add('q',5); S.log.push('站位：自己顧濃縮'); } else { add('t',5); add('s',-3); S.log.push('站位：讓米亞只出餐'); }
+    yield say('阿哲','「好。」他去暖[[沖煮頭]]。',null,1); }},
+  {tgt:{obj:'F'},hint:'冷藏庫，昨晚的事',scene:function*(){
+    const c=yield say('冷藏庫','溫度計 6.2°C。警報還在閃。昨晚夜班留的字條：「警報響了，牛奶我移到前場了。—阿豪」',['記 6.2，牛奶繼續放前場，09:00 叫修','記 6.2，牛奶搬回來，省得前場塞','現在就叫修，加價也叫']);
+    if(c===0){ add('f',10); S.flags.fridge='fixed'; S.log.push('牛奶留前場、早上叫修'); yield say('','你簽了名。前場冰箱很擠，但每瓶都在 4°C。',null,3); }
+    else if(c===1){ add('f',-15); S.log.push('牛奶搬回故障的冷藏庫'); yield say('','你搬回去。中午有人會問為什麼牛奶是溫的。',null,6); }
+    else { add('f',12); add('t',-3); S.flags.fridge='fixed'; S.flags.nightCall=true; S.log.push('清晨叫修冷藏庫'); yield say('','維修說 08:30 到。帳單晚一點店長會問。',null,3); } }},
+  {tgt:{obj:'R'},hint:'06:50，看一眼門口',scene:function*(){
+    setTime(410); const c=yield say('06:50','門外站著兩個人。離開門還有十分鐘。[[十分鐘規則]]。',['現在開門','07:00 準時','開門，但先說「我們 07:00 開始出杯」']);
+    if(c===0){ add('s',6); add('t',2); S.log.push('提早十分鐘開門'); yield say('','兩個人進來，坐下，沒點。他們只是想進來等。這十分鐘比整天任何一杯都值。',null,10); }
+    else if(c===1){ add('s',-3); yield say('','你看著他們看手機。07:00 門開了，其中一個已經走了。',null,10); }
+    else { add('s',4); yield say('','他們點頭。一個先點了，說慢慢來。',null,10); } }},
+  {tgt:{obj:'R'},hint:'07:00 開門，上點餐站',pre:()=>{S.npcs.zhe={x:3,y:3,dir:'d'};S.npcs.mia={x:9,y:3,dir:'d'};S.npcs.zhang={x:3,y:6,dir:'u'};},scene:function*(){
+    setTime(420); yield say('07:00','老張。然後是一整排。');
+    yield say('07:30','[[尖峰]]。你一邊點餐一邊看每一杯出去的樣子。');
+    yield* feeExplain('上班族');
+    const c=yield say('客人','「我 App 下單二十分鐘了，還沒好？」她的訂單在印表機下面，被壓住了。',['「對不起，是我們漏了，馬上做，這杯不收費。」','「尖峰時間要等一下。」','「請問訂單號碼？」然後找到，做']);
+    if(c===0){ add('s',5); add('t',3); S.log.push('漏單：道歉並免費'); yield say('客人','「……好吧。」她拿到的時候已經不生氣了。',null,3); }
+    else if(c===1){ add('s',-10); S.flags.complaint=true; S.log.push('漏單：叫客人等'); yield say('客人','「我就是等了二十分鐘。」她拍了一張照片。',null,3); }
+    else { add('s',2); yield say('','你做了。她走了。沒有道歉，也沒有生氣。',null,3); }
+    const d=yield say('客人','「杯子上可以寫我的名字嗎？Jacqueline。」排隊還有九個人。',['寫 Jacqueline','寫 Jack','「不好意思今天人多，用號碼。」']);
+    if(d===0){ add('s',3); yield say('客人','「你拼對了。」她很驚訝。你也是。',null,2); } else if(d===1){ add('s',-1); yield say('客人','她看著杯子，笑了。「也行。」她拍了照。',null,1); } else { add('s',-2); yield say('客人','「好。」',null,1); }
+    S.npcs.zhang=null; setTime(485); yield say('08:05','隊伍散了。阿哲的濃縮一杯都沒失誤。米亞的奶泡有兩杯太厚。',null,0); S.npcs.boss={x:16,y:3,dir:'d'}; }},
+  {tgt:{npc:'boss'},hint:'店長到了，晨會',scene:function*(){
+    setTime(490); yield say('林店長','「[[晨會]]。冷藏庫幾點會好？」');
+    if(S.flags.nightCall){ const c=yield say('','',['「維修 08:30 來過，壓縮機要換，明天。清晨叫修加價，我判斷的。」','「維修來過了。」']); if(c===0){ add('t',10); yield say('林店長','「判斷對。帳單給我。」'); } else { add('t',-3); yield say('林店長','「所以幾點會好？」你補說。'); } }
+    else { const c=yield say('','',['「09:00 我打電話，等對方報時間。」','「應該今天。」']); if(c===0){ add('t',5); yield say('林店長','「報了告訴我。」'); } else { add('t',-10); yield say('林店長','「『應該』不是時間。」'); } }
+    if(S.flags.miaLate){ const d=yield say('林店長','「米亞今天幾點到？」',['「06:38，睡過頭。我有打電話。她第一次。」','「準時。」','「晚了一點。」']); if(d===0){ add('t',5); yield say('林店長','「記在她的[[試用期]]表。第一次。」'); } else if(d===1){ add('t',-15); S.flags.lied=true; S.log.push('對店長隱瞞米亞遲到'); yield say('林店長','「打卡機寫 06:38。」'); } else { add('t',-3); yield say('林店長','「幾點？」'); } }
+    const e=yield say('林店長','「總部的客製化 Q&A，你們怎麼講？」',['「我翻成一句：補奶 15、補水免費、少冰免費。」','「照 Q&A 念。」']);
+    if(e===0){ add('t',6); S.flags.feeHuman=true; yield say('林店長','「比總部的好。別讓總部知道。」'); } else { add('s',-3); yield say('林店長','「六行。客人聽到第二行就走了。」'); }
+    if(S.flags.pocket){ yield say('林店長','「零用金對。」他不知道為什麼對。你也沒說。',null,0); } }},
+  {tgt:{obj:'D'},hint:'米亞的一對一',pre:()=>{S.npcs.mia={x:16,y:2,dir:'d'};},scene:function*(){
+    setTime(540); yield say('米亞','「SSV，你找我？」她站著，手在圍裙口袋裡。');
+    const c=yield say('','',['先問她今天感覺怎樣，再談遲到','直接談遲到','談奶泡太厚的事，遲到不提']);
+    if(c===0){ add('t',8); S.flags.coached=true; S.log.push('一對一：先聽再談'); yield say('米亞','「……我昨天練發泡練到十一點。」你說以後可以早點回家練，店裡的奶不用練到十一點。她笑了。遲到的事講了一分鐘就講完了。',null,8); }
+    else if(c===1){ add('t',2); yield say('米亞','「對不起。」她說了三次。你說一次就夠。',null,4); }
+    else { add('t',-4); S.flags.coached=false; yield say('米亞','「好的。」她沒問你為什麼不提遲到。她會一直等那件事。',null,4); } }},
+  {tgt:{npc:'xun'},hint:'10:00，小薰來接午班',pre:()=>{S.npcs.xun={x:11,y:3,dir:'d'};},scene:function*(){
+    setTime(600); yield say('小薰','「交接。冷藏庫、米亞、現金，還有什麼？」');
+    const c=yield say('','',['「漏單一次，客人拍照。評論可能會出現。」','「沒了。」']);
+    if(c===0){ add('t',6); S.log.push('交接時主動提客訴風險'); yield say('小薰','「好，我看著評論。」'); } else { add('t',-4); yield say('小薰','「好。」她下午會自己發現。'); }
+    yield say('','你把鑰匙交給她。手上輕了，肩膀沒有。',null,0); }},
+];
+SC.lead.noon=()=>[
+  {tgt:{obj:'T'},hint:'打卡，接鑰匙',scene:function*(){ yield say('打卡機','嗶。'+DAY.name+'，12:00。午班 SSV。鑰匙在收銀機旁邊。',null,1); }},
+  {tgt:{obj:'R'},hint:'客人在收銀台等你',pre:()=>{S.npcs.cust={x:1,y:6,dir:'u'};S.npcs.mia={x:9,y:3,dir:'d'};},scene:function*(){
+    setTime(725); yield* latteComplaint('客人','「你是負責人？這杯貼紙寫燕麥奶，但這是牛奶。我乳糖不耐。喝了一半才發現。」'); S.npcs.cust=null; }},
+  {tgt:{npc:'mia'},hint:'米亞做的那杯',scene:function*(){
+    const c=yield say('米亞','「是我做的……我拿錯瓶了。」她的眼眶紅了。',['「每個人都拿錯過。下次打之前看一眼瓶身，念出來。」','「你今天第幾次了？」','「沒事，下次注意。」']);
+    if(c===0){ add('t',10); S.flags.coached=true; S.log.push('教米亞確認瓶身'); yield say('米亞','她點頭，吸了一下鼻子。接下來每一杯她都念出來，很小聲。',null,3); }
+    else if(c===1){ add('t',-15); S.log.push('當場責備米亞'); yield say('米亞','她沒回答。阿哲從後場看了你一眼。',null,1); }
+    else { add('t',2); yield say('米亞','「嗯。」',null,0); } }},
+  {tgt:{obj:'E'},hint:'午餐潮，缺一個人',pre:()=>{S.npcs.cust={x:5,y:6,dir:'u'};},scene:function*(){
+    setTime(750); const c=yield say('12:30','阿哲請假，今天午班只有你和米亞。[[行動點餐]]的單子壓著單子。',['自己上濃縮，米亞點餐＋牛奶','打給小薰問能不能回來加班','暫停行動點餐三十分鐘']);
+    if(c===0){ add('s',5); S.log.push('缺人：自己上濃縮'); yield say('','兩個人做三個人的事。你的手沒停過。',null,15); yield* orders([3,0,4]); }
+    else if(c===1){ add('t',5); add('s',3); S.log.push('缺人：叫小薰回來'); yield say('小薰','「……我 13:00 到。」她的聲音像剛睡著又被叫醒。',null,10); yield* orders([3,0]); }
+    else { add('s',-8); S.log.push('缺人：暫停 MOP'); yield say('','你按了暫停。App 上的人看到「本店暫停行動點餐」，有三個常客走進來問為什麼。',null,5); yield* orders([0,4]); }
+    yield* feeExplain('客人'); S.npcs.cust=null; }},
+  {tgt:{obj:'R'},hint:'有人說他是「金星會員」',pre:()=>{S.npcs.cust={x:1,y:6,dir:'u'};},scene:function*(){
+    setTime(800); yield say('客人','「我是[[金星會員]]，喝了八年。去冰補奶要加 15？我在 App 上看到可以用星星換，為什麼店裡不行？」');
+    const c=yield say('','你查了一下：App 上確實可以用星星換客製化，店裡 POS 還沒更新。',['「App 可以，店裡系統還沒跟上。這杯我用店裡的方式處理，不收。」','「店裡就是要收。」','「你用 App 下單，我幫你現場做。」']);
+    if(c===0){ add('s',6); add('t',2); S.flags.feeWaived=(S.flags.feeWaived||0)+1; S.log.push('金星會員：系統沒跟上，不收'); yield say('客人','「所以是系統的問題，不是我的。」他說這句的時候語氣是放心的，不是贏了。',null,3); }
+    else if(c===1){ add('s',-10); S.log.push('金星會員：照收'); yield say('客人','「八年。」他付了 15 塊。然後問你[[隨行卡]]怎麼退。',null,4); }
+    else { add('s',3); yield say('客人','他在你面前打開 App，下單，用星星換。收到單的時候你發現 App 多算了他一顆星。你沒說。',null,4); }
+    S.npcs.cust=null; }},
+  {tgt:{npc:'insp'},hint:'門口有人要找負責人',pre:()=>{S.npcs.insp={x:7,y:10,dir:'u'};},scene:function*(){
+    setTime(840); yield say('稽查員','「[[衛生稽查]]，不預告的。先看[[溫度紀錄]]。」');
+    const c=yield say('','紀錄本上：早班那頁，冷藏庫 6.2°C，後面寫著「牛奶已移前場」。',['翻給他看，說明已處理、牛奶在前場、維修明天','「早上有人記錯了。」']);
+    if(c===0){ add('f',15); add('t',5); S.log.push('稽查：如實說明冷藏庫'); yield say('稽查員','他看了前場冰箱：4°C。「處理得對。壓縮機換好通知我們。」',null,15); }
+    else { add('f',-25); S.flags.inspBad=true; S.flags.liedInsp=true; S.log.push('稽查：說紀錄記錯'); yield say('稽查員','他走進去，量了：6.4°C。「這個也是記錯？」他開了一張限期改善。',null,20); }
+    const d=yield say('稽查員','「員工健康檢查證明，三個人的。」',['拿出來，三張都在','「店長那邊，我打給他。」']);
+    if(d===0){ add('f',5); yield say('稽查員','「好。」他翻了米亞那張，日期是上週。「新人？」「第三天。」「證明比人早到，不錯。」',null,5); }
+    else { add('f',-5); add('t',-2); yield say('林店長（電話）','「……在我車上。」他開了二十分鐘回來。稽查員在那二十分鐘裡又看了四樣東西。',null,20); }
+    S.npcs.insp=null; }},
+  {tgt:{obj:'D'},hint:'排下週的站位表',scene:function*(){
+    setTime(930); const c=yield say('站位表','下週六早班：你、米亞、一個從別店支援的。米亞想試濃縮站。',['排她濃縮，你在旁邊','還是牛奶，等她滿一個月','排她點餐，離客人近一點']);
+    if(c===0){ add('t',6); add('q',-2); S.log.push('讓米亞試濃縮站'); yield say('米亞','「真的嗎？」她去把沖煮把手擦了一遍，雖然沒有人叫她擦。',null,3); }
+    else if(c===1){ add('q',2); add('t',-2); yield say('','穩，但她會在牛奶站再站一個月。',null,2); }
+    else { add('t',3); add('s',2); yield say('','點餐站。她會學到客人在客製化欄位裡想說的話。',null,2); } }},
+  {tgt:{obj:'S'},hint:'休息十分鐘',scene:function*(){ setTime(960); yield* partnerDrink(); }},
+  {tgt:{npc:'xun'},hint:'晚班來了，交接',pre:()=>{S.npcs.xun={x:11,y:3,dir:'d'};},scene:function*(){
+    setTime(1020); yield say('小薰','「我聽說衛生局來了？」');
+    if(S.flags.inspBad){ add('t',-10); yield say('小薰','「限期改善……店長知道了嗎？」你還沒說。'); } else yield say('小薰','「沒事就好。」');
+    if(S.flags.coached){ add('t',3); yield say('小薰','「米亞說你教她念瓶身。她下午一杯都沒錯。」'); }
+    yield say('','你把鑰匙交給她。',null,0); }},
+];
+SC.lead.evening=()=>[
+  {tgt:{obj:'T'},hint:'打卡，晚班 SSV',scene:function*(){ yield say('打卡機','嗶。'+DAY.name+'，18:00。晚班 SSV，今晚你負責關店。',null,1); }},
+  {tgt:{obj:'E'},hint:'晚間人潮',pre:()=>{S.npcs.cust={x:4,y:6,dir:'u'};S.npcs.mia={x:9,y:3,dir:'d'};},scene:function*(){ setTime(1140); yield say('19:00','下班後的人潮。你在濃縮站，米亞牛奶。'); yield* orders([0,3]); yield* feeExplain('學生'); S.npcs.cust=null; }},
+  {tgt:{obj:'R'},hint:'有個客人說要「跟負責人談」',pre:()=>{S.npcs.cust={x:1,y:6,dir:'u'};},scene:function*(){
+    setTime(1180); yield* latteComplaint('客人','「我每天來。今天的拿鐵奶泡像洗碗精。我不是要免費，我是要知道為什麼今天不一樣。」');
+    const c=yield say('','你知道為什麼：今天米亞打的，蒸氣棒進氣太久。',['老實說：新人打的，我們會再練','「今天牛奶批次的問題。」','「我重打一杯給你看。」然後示範給米亞']);
+    if(c===0){ add('t',5); add('s',3); S.log.push('客訴老實說是新人'); yield say('客人','「新人啊。」他看向米亞。「加油。」米亞的臉紅到耳朵。',null,2); }
+    else if(c===1){ add('t',-8); add('s',-2); S.flags.lied=true; S.log.push('客訴推給牛奶批次'); yield say('','米亞在旁邊聽到了。她知道不是牛奶。',null,2); }
+    else { add('q',4); add('t',6); S.log.push('當場示範發泡'); yield say('','你打了一杯，讓米亞看蒸氣棒的角度。客人也看。三個人一起看一杯牛奶轉。',null,5); }
+    S.npcs.cust=null; }},
+  {tgt:{obj:'M'},hint:'20:00，米亞下班',pre:()=>{S.npcs.mia={x:9,y:2,dir:'u'};},scene:function*(){
+    setTime(1200); const c=yield say('米亞','「SSV，今天的[[夥伴飲料]]我沒喝，可以帶走嗎？」',['「可以，做一杯帶走。」','「規定是當班喝。但今天你辛苦了，做吧。」','「不行，規定。」']);
+    if(c===0){ add('t',3); add('f',-2); yield say('米亞','她做了一杯去冰補滿的。沒有人收她 15 塊。',null,3); }
+    else if(c===1){ add('t',5); yield say('米亞','「謝謝。」她做了一杯小杯的，像是不想佔太多便宜。',null,3); }
+    else { add('f',2); add('t',-4); yield say('米亞','「好。」她把杯子放回去。',null,1); }
+    yield say('','米亞下班。店裡剩你一個人，直到打烊。',null,0); delete S.npcs.mia; }},
+  {tgt:{obj:'R'},hint:'22:00，結帳',scene:function*(){
+    setTime(1320); const c=yield say('收銀機','POS 說現金應該有 8,240。你數：7,920。[[現金短溢]]：短 320。',['翻作廢單，一筆一筆對','調監視器看今天誰開過抽屜','先記「短 320」，寫原因「不明」','自己補 320']);
+    if(c===0){ add('f',5); add('t',5); S.log.push('短 320：查作廢單找到原因'); yield say('','[[作廢單]]：15:20 一筆 320 元，退現金，備註「客人取消」。沒有登記。午班的事，但你找到了。',null,15); }
+    else if(c===1){ add('t',-5); S.log.push('短 320：先查監視器'); yield say('','監視器要店長密碼。你打給他。他說：「先翻作廢單。」你翻了，找到了，15:20。',null,20); }
+    else if(c===2){ add('t',-10); add('f',-5); S.log.push('短 320：原因寫不明'); yield say('','你寫下「不明」。明天店長會把這兩個字圈起來。',null,2); }
+    else { add('t',-20); add('f',-10); S.flags.pocket=true; S.log.push('自己補 320'); yield say('','你從皮夾拿出三張一百和兩個十元。帳對了。問題還在。',null,1); } }},
+  {tgt:{obj:'P'},hint:'點心櫃的剩貨',scene:function*(){
+    const c=yield say('點心櫃','剩六個可頌、三個丹麥。明天不能賣。[[報廢]]。',['登記報廢，丟','登記報廢，讓夥伴帶回家','不登記，帶回家']);
+    if(c===0){ add('f',5); yield say('','九個，登記，丟。你每次丟都覺得有人在看。',null,3); }
+    else if(c===1){ add('f',3); add('t',4); S.log.push('報廢點心讓夥伴帶走'); yield say('','登記了。你帶了兩個。明天米亞會問為什麼她那天沒有。',null,3); }
+    else { add('f',-15); S.flags.fakeLabel=true; S.log.push('報廢沒登記帶回家'); yield say('','[[報廢率]]這週會異常地低。店長會問。',null,1); } }},
+  {tgt:{obj:'g'},hint:'關店清單：磨豆機',scene:function*(){
+    const c=yield say('關店清單','第 7 項：清[[豆倉]]。2 號出口有一點結塊，剛開始。',['拆下來洗，十分鐘','明早早班會校正，讓他們清']);
+    if(c===0){ add('q',5); S.log.push('關店清豆倉'); yield say('','你洗了。明早不會有人為這台打電話。',null,10); } else { add('q',-5); S.log.push('豆倉留給早班'); yield say('','你跳過第 7 項。明早，有人會為這台打電話給誰。',null,0); } }},
+  {tgt:{obj:'O'},hint:'走到門口',scene:function*(){
+    setTime(1360); yield say('22:40','[[關店清單]]打完。燈關了一半。你走到門口。'); yield say('手機','林店長：「明天區經理來。清潔表、溫度紀錄、現金表，三本放辦公桌。」');
+    const c=yield say('','',['回去把三本整理好放桌上','回「好」，明早再弄']);
+    if(c===0){ add('t',8); S.log.push('關店前把三本紀錄整理好'); yield say('','你翻了一遍。清潔表有一格沒簽，是今天 14:00。你沒補簽，你貼了一張便利貼。',null,8); } else { add('t',-5); S.log.push('紀錄本留明早'); yield say('','你回了「好」。',null,0); } }},
+  {tgt:{obj:'F'},hint:'最後看一眼冷藏庫',scene:function*(){
+    const c=yield say('冷藏庫','5.9°C。[[黃燈]]：壓縮機運轉時間過長。',['記下來，寫進交接','關門走人']);
+    if(c===0){ add('f',6); S.flags.fridgeEve=true; S.log.push('關店前記冷藏庫黃燈'); yield say('','你寫了。',null,2); } else { add('f',-4); yield say('','你關了燈。',null,0); } }},
+  {tgt:{obj:'R'},hint:'保全面板',scene:function*(){
+    setTime(1385); yield say('23:05','[[保全]]面板上一顆[[黃燈]]：後門感應器電量低。');
+    const c=yield say('','',['寫進交接單，明天叫保全公司','設定、鎖門、回家']);
+    if(c===0){ add('t',5); S.log.push('保全黃燈寫進交接'); yield say('','你寫了。然後設定、鎖門。',null,3); } else { add('t',-5); S.log.push('保全黃燈沒寫'); yield say('','你設定、鎖門。黃燈在門後面閃。',null,1); }
+    yield say('','鐵捲門放下來的聲音，在空的街上很大。你今天最後一個離開，和昨天一樣。',null,0); }},
+];
+
+// ===================== CS 顧客支援 =====================
+SC.back.morning=()=>[
+  {tgt:{obj:'T'},hint:'打卡，進貨要到了',scene:function*(){ yield say('打卡機','嗶。'+DAY.name+'，06:00。CS。廠商 06:30 從後門來。前場缺什麼，也是你的事。',null,1); }},
+  {tgt:{obj:'F'},hint:'06:30，進貨驗收',pre:()=>{S.npcs.hao={x:17,y:2,dir:'l'};},scene:function*(){
+    setTime(390); yield say('阿豪（送貨）','「八箱牛奶、三箱冷凍可頌、一箱糖漿。簽這裡。」');
+    const c=yield say('','[[進貨驗收]]。你把溫度計插進可頌箱：8°C。冷凍品應該是 -18。[[冷鏈]]斷了。',['拒收可頌，拍照、寫驗收單','收下，先進冷凍庫','收下，今天就賣掉']);
+    if(c===0){ add('f',20); add('s',-5); S.log.push('可頌半解凍：拒收'); yield say('阿豪（送貨）','「……好吧，我帶回去。」今天點心櫃會少兩格。',null,8); S.flags.noCroissant=true; }
+    else if(c===1){ add('f',-15); S.log.push('可頌半解凍：收下重凍'); yield say('','重新冷凍的可頌，烤出來會塌。',null,3); S.flags.refroze=true; }
+    else { add('f',-10); add('s',5); S.log.push('可頌半解凍：今天賣掉'); yield say('','你把三箱全部排進[[解凍清單]]。',null,3); }
+    const d=yield say('','牛奶：你數了，七箱。單子寫八箱。',['當場指出，驗收單改七箱','簽八箱，省麻煩']);
+    if(d===0){ add('f',10); S.log.push('牛奶少一箱：驗收單改正'); yield say('阿豪（送貨）','「啊，車上還有一箱。」他跑回去拿。',null,3); } else { add('f',-10); add('t',-5); S.log.push('牛奶少一箱：簽了八箱'); yield say('','月底[[盤點]]會少一箱，而那是你簽的。',null,1); }
+    const e=yield say('阿豪（送貨）','「糖漿多一箱是總部加的，季節限定的『海鹽焦糖楓糖』。」他念得很辛苦。',['收，貼到期標籤','「我們沒訂這個。」退','收，先放角落']);
+    if(e===0){ add('f',4); yield say('','六瓶。到期日明年。你貼了標籤。這個季節限定會在三週後下架，剩四瓶。',null,4); } else if(e===1){ add('s',-4); yield say('小薰','「總部加的不能退。」她下午會再跟你說一次。',null,2); } else { add('f',-5); yield say('','角落。它會在角落待到下一次盤點。',null,1); }
+    S.npcs.hao=null; }},
+  {tgt:{obj:'M'},hint:'牛奶上架',scene:function*(){
+    const c=yield say('牛奶站冰箱','前場冰箱還有六瓶昨天的。新的八箱要進來。',['舊的拉前面、新的放後面，貼到期標籤','新的直接塞進去，空間不夠']);
+    if(c===0){ add('f',10); S.flags.fifo=true; S.log.push('牛奶 FIFO 上架'); yield say('','[[先進先出]]。每一瓶都貼了[[到期標籤]]。十二分鐘。',null,12); } else { add('f',-15); S.flags.noFifo=true; S.log.push('牛奶沒做 FIFO'); yield say('','舊的六瓶被推到最裡面。',null,4); }
+    const d=yield say('','總部新公告：去冰補奶加 15 元。牛奶用量預估會掉。[[備料]]要不要照舊？',['照舊備，不夠比太多糟','少備一箱，順便少一箱報廢','問 SSV']);
+    if(d===0){ add('s',3); yield say('','照舊。中午以後你會知道對不對。',null,2); } else if(d===1){ add('f',3); add('s',-3); S.flags.milkLess=true; yield say('','少一箱。下午三點牛奶站會喊。',null,2); } else { add('t',2); yield say('小薰','「照舊。客人會改點少冰，少冰不用補，但牛奶一樣要用。」她的邏輯你花了十秒才跟上。',null,3); } }},
+  {tgt:{obj:'S'},hint:'解凍與烘烤',scene:function*(){
+    setTime(440); const c=yield say('烤箱','[[解凍清單]]：今天 40 顆可頌。昨天賣 36，前天 42。今天星期五。',['烤 40','烤 48，星期五人多','烤 32，昨天剩 6']);
+    if(c===0){ add('s',3); S.log.push('烤 40 顆'); yield say('','剛剛好的數字。',null,15); } else if(c===1){ add('s',5); add('f',-5); S.flags.over=true; S.log.push('烤 48 顆'); yield say('','點心櫃滿滿的。',null,18); } else { add('s',-8); S.flags.under=true; S.log.push('烤 32 顆'); yield say('','11 點就賣完了。',null,12); }
+    if(S.flags.refroze){ add('q',-10); yield say('','重凍過的可頌烤出來塌了一半。你挑了十顆[[報廢]]，登記。',null,5); } }},
+  {tgt:{obj:'F'},hint:'冷藏庫溫度紀錄',scene:function*(){
+    const c=yield say('冷藏庫','6.4°C。[[溫度紀錄]]本在門邊。',['記 6.4，叫 SSV','記 6.4 就好','記 4.5']);
+    if(c===0){ add('f',15); S.flags.fridge='fixed'; S.log.push('冷藏庫超溫回報'); yield say('小薰','「維修今天來。牛奶先放前場。」',null,5); } else if(c===1){ add('f',-3); S.flags.fridge='watch'; yield say('','你簽名。',null,1); } else { add('f',-30); S.flags.fake=true; S.flags.fridge='fake'; S.log.push('溫度紀錄寫假'); yield say('','你寫 4.5。',null,1); } }},
+  {tgt:{obj:'P'},hint:'07:30 尖峰，前場在喊',pre:()=>{S.npcs.xun={x:2,y:4,dir:'d'};S.npcs.mia={x:9,y:3,dir:'d'};},scene:function*(){
+    setTime(450); yield say('小薰','「杯蓋！大杯蓋沒了！」');
+    const c=yield say('','大杯蓋在後場最上層的箱子裡。你手上端著一盤剛出爐的可頌。',['放下可頌，先拿杯蓋','先把可頌補進櫃子，再拿杯蓋','叫米亞去拿']);
+    if(c===0){ add('s',8); add('t',3); S.log.push('尖峰先補杯蓋'); yield say('','你一次扛了三袋。前場有十五杯飲料在等蓋子。',null,3); }
+    else if(c===1){ add('s',-6); yield say('小薰','「杯蓋！」第二次喊的時候聲音不一樣了。',null,4); }
+    else { add('s',-3); add('t',-3); yield say('','米亞離開牛奶站兩分鐘。牛奶站的單堆了。',null,3); }
+    yield say('小薰','「吸管、杯套、紙巾、燕麥奶——」她一口氣念了七樣。你記下了六樣。',null,2);
+    const d=yield say('','你忘了哪一樣？',['回去問','猜是燕麥奶，先補燕麥奶','全部再補一輪']);
+    if(d===0){ add('t',2); yield say('小薰','「紙巾！」她沒有不耐煩，只是大聲。',null,2); } else if(d===1){ add('s',1); yield say('','猜對了一半。缺的是紙巾。',null,3); } else { add('s',3); add('t',-2); yield say('','全部補完。十二分鐘。可頌在後場涼了。',null,12); } }},
+  {tgt:{npc:'zhang'},hint:'老張在吧台問你',pre:()=>{S.npcs.zhang={x:9,y:6,dir:'u'};},scene:function*(){
+    setTime(480); yield say('老張','「可頌有沒有？」');
+    if(S.flags.noCroissant){ add('s',-3); yield say('你','「今天沒有，廠商的問題。明天。」老張點頭，買了丹麥。'); }
+    else if(S.flags.refroze){ yield say('你','「有。」他咬了一口，看了一眼，沒說話。'); }
+    else { add('s',3); yield say('你','「有，剛出爐。」老張說今天的特別好。'); }
+    const c=yield say('老張','「去冰補奶要 15 塊，那你們 CS 要不要加薪？」他是認真的。',['「問總部。」','「不用，我喝夥伴飲料就夠了。」','「15 塊裡面有 0 塊是我的。」']);
+    if(c===2){ add('t',3); S.flags.feeJoke=true; yield say('老張','他笑了，笑了很久。「這句我要講給我同事聽。」',null,1); } else if(c===1){ yield say('老張','「那也是你自己做的。」',null,1); } else yield say('老張','「總部不接電話。」',null,1);
+    S.npcs.zhang=null; }},
+  {tgt:{obj:'S'},hint:'休息十分鐘',scene:function*(){ setTime(540); yield* partnerDrink(); }},
+  {tgt:{npc:'xun'},hint:'跟 SSV 交接',pre:()=>{S.npcs.xun={x:11,y:3,dir:'d'};},scene:function*(){
+    setTime(600); yield say('小薰','「進貨有什麼事？」');
+    const c=yield say('','',['把可頌、牛奶、冷藏庫三件事講清楚','「都正常。」']);
+    if(c===0){ add('t',8); S.log.push('交接三件事講清楚'); yield say('小薰','「拒收寫在驗收單上了？好。」'); } else { add('t',-8); yield say('小薰','「好。」她下午會自己發現其中兩件。'); }
+    yield say('','你把圍裙掛在後門邊。客人從頭到尾沒看到你。',null,0); }},
+];
+SC.back.noon=()=>[
+  {tgt:{obj:'T'},hint:'打卡',scene:function*(){ yield say('打卡機','嗶。'+DAY.name+'，12:00。CS 午班。水槽已經滿了。',null,1); }},
+  {tgt:{obj:'M'},hint:'三明治櫃',scene:function*(){
+    const c=yield say('冷藏櫃','十二個三明治，有四個沒貼[[到期標籤]]。早班做的，大概。',['四個全部報廢','問早班是幾點做的，補貼','補貼今天的日期']);
+    if(c===0){ add('f',15); add('s',-3); S.log.push('沒標籤的三明治全報廢'); yield say('','你登記[[報廢]]四個。',null,4); } else if(c===1){ add('f',5); add('t',3); S.log.push('打電話確認三明治時間'); yield say('米亞（電話）','「09:40！對不起我忘了貼！」你補貼，寫 09:40。',null,6); } else { add('f',-20); S.flags.fakeLabel=true; S.log.push('三明治標籤亂貼'); yield say('','你貼了 12:00。它們不是 12:00 做的。',null,2); } }},
+  {tgt:{obj:'P'},hint:'補點心櫃',scene:function*(){
+    setTime(750); if(S.flags&&S.flags.over) yield say('點心櫃','48 顆烤多了，現在還有 20。');
+    const c=yield say('點心櫃','[[尖峰]]。SSV 從前面喊：「可頌補！」你手上還有半盤三明治。',['先補可頌，三明治回冷藏','先把三明治做完','兩個一起端出去']);
+    if(c===0){ add('s',6); add('f',3); S.log.push('先補可頌'); yield say('','可頌補上去。三明治回冷藏，半小時後再做。',null,5); } else if(c===1){ add('s',-6); S.log.push('先做三明治'); yield say('小薰','「可頌呢？」客人等了四分鐘。',null,6); } else { add('f',-8); S.log.push('三明治在室溫放了二十分鐘'); yield say('','三明治在吧台上曬了二十分鐘。',null,5); } }},
+  {tgt:{obj:'M'},hint:'前場喊牛奶',scene:function*(){
+    setTime(790); const c=yield say('米亞','「燕麥奶！還有全脂！」她一次喊兩樣。',['兩樣各抱兩瓶過去','先燕麥奶，全脂等一下','問她哪個比較急']);
+    if(c===0){ add('s',6); yield say('','四瓶。手臂很酸。她說謝謝的時候沒看你，因為手上在打奶。',null,2); }
+    else if(c===1){ add('s',-2); yield say('','全脂等了四分鐘。四分鐘裡有三杯拿鐵在等。',null,4); }
+    else { add('s',-4); yield say('米亞','「都急！」',null,2); }
+    const d=yield say('','你注意到牛奶站的燕麥奶瓶身沒有[[到期標籤]]。',['現場貼，順便看一眼所有瓶子','等尖峰過再貼','跟米亞說一聲讓她貼']);
+    if(d===0){ add('f',8); add('s',-2); yield say('','七瓶，兩瓶沒貼，一瓶標籤日期是昨天。你把那瓶拿走。',null,5); } else if(d===1){ add('f',-5); yield say('','尖峰過了你忘了。',null,0); } else { add('t',2); add('f',2); yield say('米亞','「好！」她貼了。貼在瓶蓋上，開蓋的時候會撕掉。',null,2); } }},
+  {tgt:{obj:'S'},hint:'水槽',scene:function*(){
+    setTime(820); const c=yield say('水槽','四十個鋼杯，二十個沖煮把手，一堆盲碗。洗碗機一次只能裝一半。',['一半進洗碗機，一半手洗','全部排隊進洗碗機，兩輪','先洗鋼杯，前場最缺']);
+    if(c===0){ add('s',5); S.log.push('一半手洗'); yield say('','你的手在水裡泡了二十五分鐘。',null,25); } else if(c===1){ add('s',-5); S.log.push('洗碗機兩輪'); yield say('','前場中途缺鋼杯，米亞跑來後場拿還沒洗的。',null,30); } else { add('s',8); S.log.push('先洗鋼杯'); yield say('','鋼杯先出去。這是對的順序。',null,20); } }},
+  {tgt:{obj:'D'},hint:'盤點',scene:function*(){
+    setTime(900); const c=yield say('盤點表','[[盤點]]：系統說牛奶應該有 31 瓶。你數：30。',['翻今天的報廢紀錄','寫 31','寫 30，備註「待查」']);
+    if(c===0){ add('f',10); S.log.push('盤點差一瓶：查報廢'); yield say('','報廢紀錄：13:10 一瓶，掉地上。米亞登記的，字很小。對了。',null,8); } else if(c===1){ add('f',-15); S.flags.fake=true; S.log.push('盤點寫系統數字'); yield say('','你寫 31。下次盤點會差兩瓶。',null,1); } else { add('f',3); S.log.push('盤點備註待查'); yield say('','你寫 30，待查。',null,2); }
+    const d=yield say('盤點表','季節限定糖漿「海鹽焦糖楓糖」：進 6，用 0。',['寫 6，備註「無人點」','建議 SSV 做成本週推薦','自己做一杯試試']);
+    if(d===1){ add('s',4); add('t',2); yield say('小薰','「好主意。」她寫了一張小黑板。下午賣了三杯。',null,4); } else if(d===2){ add('q',2); S.flags.secretMenu=true; yield say('','你做了一杯。很甜。甜到你知道為什麼總部要加「海鹽」兩個字。',null,4); } else { yield say('','6。它們會一直是 6。',null,1); } }},
+  {tgt:{obj:'S'},hint:'休息十分鐘',scene:function*(){ setTime(950); yield* partnerDrink(); }},
+  {tgt:{obj:'F'},hint:'冷藏庫：維修來了',pre:()=>{S.npcs.hao={x:17,y:2,dir:'l'};},scene:function*(){
+    setTime(980); yield say('維修師傅','「壓縮機要換，零件明天。今天先把冷媒補一下，撐到明天。」');
+    const c=yield say('','',['請他寫維修單，你簽收','口頭就好，他趕下一家','打給店長確認要不要換']);
+    if(c===0){ add('f',8); S.flags.fridge='fixed'; S.log.push('維修單簽收'); yield say('','單子寫了「暫時處理，明日更換」。你貼在冷藏庫門上。',null,6); } else if(c===1){ add('f',-6); yield say('','明天來的是另一個師傅，問你昨天做了什麼。你說不出來。',null,2); } else { add('t',3); add('f',4); yield say('林店長（電話）','「換。單子留著。」',null,5); }
+    S.npcs.hao=null; }},
+  {tgt:{npc:'xun'},hint:'交接',pre:()=>{S.npcs.xun={x:11,y:3,dir:'d'};},scene:function*(){
+    setTime(1020); yield say('小薰','「後場有什麼要交接的？」');
+    if(S.flags.fakeLabel){ add('f',-10); yield say('小薰','「三明治的標籤寫 12:00？早班 09:40 做的。」她看著你。'); }
+    if(S.flags.fridge==='fixed') yield say('小薰','「維修單貼在門上，好。」');
+    yield say('','你把圍裙掛好。手是皺的。',null,0); }},
+];
+SC.back.evening=()=>[
+  {tgt:{obj:'T'},hint:'打卡',scene:function*(){ yield say('打卡機','嗶。'+DAY.name+'，18:00。CS 晚班。關店前要把明天準備好，前場缺什麼也是你補。',null,1); }},
+  {tgt:{obj:'S'},hint:'洗碗機',scene:function*(){
+    setTime(1110); const c=yield say('洗碗機','按下去，沒反應。再按，閃紅燈。顯示 E04：排水故障。晚上還有四小時的杯子。',['叫維修，夜間加價','全部手洗到打烊','清排水口看看（阿哲教過你）']);
+    if(c===0){ add('f',5); add('t',-5); S.log.push('洗碗機：夜間叫修'); yield say('','維修 20:30 到，收了三倍的錢。',null,10); }
+    else if(c===1){ add('f',3); add('s',-8); S.log.push('洗碗機：全手洗'); yield say('','四小時。你的手。',null,30); }
+    else { add('q',5); add('t',5); S.log.push('洗碗機：自己清排水口'); yield say('','排水口塞了一團咖啡渣和一個吸管套。清掉，重開：正常。十五分鐘。',null,15); } }},
+  {tgt:{obj:'M'},hint:'19:00 前場喊',pre:()=>{S.npcs.xun={x:2,y:4,dir:'d'};S.npcs.mia={x:9,y:3,dir:'d'};},scene:function*(){
+    setTime(1140); yield say('小薰','「去冰的杯子不夠！」'); const c=yield say('','你愣了一下。去冰用的杯子和正常的是同一種。',['「同一種杯子啊？」','默默拿一袋大杯過去','問米亞她在說什麼']);
+    if(c===0){ add('t',2); yield say('小薰','「我是說大杯！今天大杯去冰的人變多了！」補奶要 15，所以大家點大杯去冰不補，杯子用量變了。你今天學到一個新的[[備料]]變數。',null,3); }
+    else if(c===1){ add('s',5); yield say('','猜對了。',null,2); }
+    else { add('s',-2); yield say('米亞','「我也不知道！」',null,2); } }},
+  {tgt:{obj:'F'},hint:'明天的解凍',scene:function*(){
+    setTime(1260); const c=yield say('冷凍庫','[[解凍清單]]：明天星期六。上週六賣 55 顆。',['拿 56 顆','拿 48 顆，保守','拿 64 顆，週末']);
+    if(c===0){ add('s',5); S.log.push('明天解凍 56'); yield say('','剛好。',null,10); } else if(c===1){ add('s',-5); S.log.push('明天解凍 48'); yield say('','明天 11 點會賣完。',null,8); } else { add('f',-5); S.log.push('明天解凍 64'); yield say('','明天下午會報廢八顆。',null,12); } }},
+  {tgt:{obj:'M'},hint:'到期的東西',scene:function*(){
+    const c=yield say('冷藏櫃','三瓶鮮奶油，[[到期標籤]]寫今天。還有半瓶。',['全部報廢、登記','放到明天早上再丟，反正沒開','用完它，今晚的飲料']);
+    if(c===0){ add('f',15); S.log.push('到期鮮奶油報廢'); yield say('','三瓶，登記。',null,3); } else { add('f',-20); S.flags.fakeLabel=true; S.log.push('到期鮮奶油留到明天'); yield say('','明早的人會用它。',null,0); }
+    const d=yield say('','[[員工折扣]]的咖啡豆，這個月的你還沒拿。今天最後一天。',['拿一包，登記','拿一包，不登記（反正是自己的）','不拿了']);
+    if(d===0){ add('f',3); yield say('','登記了。你選了一包中焙。',null,2); } else if(d===1){ add('f',-10); S.flags.discountAbuse=true; yield say('','POS 不知道。盤點會知道。',null,1); } else { add('t',1); yield say('','你把這個月的額度留給了倉庫。',null,0); } }},
+  {tgt:{obj:'S'},hint:'休息十分鐘',scene:function*(){ setTime(1290); yield* partnerDrink(); }},
+  {tgt:{obj:'D'},hint:'明天的進貨單',scene:function*(){
+    setTime(1320); const c=yield say('進貨單','明天要訂。牛奶：這週平均一天用 7 箱。去冰補奶收費後，昨天用 6。',['訂 7','訂 6','訂 8，週末']);
+    if(c===0){ add('s',3); yield say('','7。保險。',null,3); } else if(c===1){ add('f',3); add('s',-3); yield say('','6。明天下午三點會不會喊，看天氣。',null,3); } else { add('s',4); add('f',-3); yield say('','8。週末。報廢率的事下週再說。',null,3); } }},
+  {tgt:{obj:'O'},hint:'走到後門',scene:function*(){
+    setTime(1350); yield say('22:30','關店清單後場部分做完。你走到後門。'); yield say('小薰','「冷藏庫溫度看一下？」');
+    const c=yield say('','',['回去看','「早上有人看。」']);
+    if(c===0){ add('f',8); S.flags.fridgeEve=true; S.log.push('關店前看冷藏庫'); yield say('冷藏庫','5.9°C。[[黃燈]]：壓縮機運轉時間過長。你記下來，寫進交接。',null,5); } else { add('f',-8); S.log.push('冷藏庫沒看'); yield say('','你走出後門。',null,0); }
+    yield say('','後門關上。你聞到自己身上的咖啡和洗碗精。',null,0); }},
+];
+
+// ===================== 店長 =====================
+SC.manager.morning=()=>[
+  {tgt:{obj:'T'},hint:'打卡，你今天也要打',scene:function*(){ yield say('打卡機','嗶。'+DAY.name+'，店長。08:00。辦公桌上有昨天的報表。',null,1); S.time=480; S.inTime=480; updateClock(); }},
+  {tgt:{obj:'D'},hint:'看昨天的數字',scene:function*(){
+    yield say('報表','昨天營收 48,200，比上週同日低 6%。[[報廢率]] 4.1%，標準 3%。[[行動點餐]]佔 38%。客製化服務費：收了 23 筆，345 元。退[[隨行卡]]：2 張。');
+    const c=yield say('','[[晨會]]要先講哪個？',['報廢率：問原因，不是問人','營收：問昨天幾點掉的','先不講數字，講冷藏庫','講 15 元：大家怎麼跟客人說']);
+    if(c===0){ add('t',8); add('f',5); S.log.push('晨會先講報廢率的原因'); yield say('','你圈起報廢明細：十顆可頌，塌的。你知道那是重凍的。'); } else if(c===1){ add('s',5); S.log.push('晨會先講營收'); yield say('','14:00–16:00 掉最多。昨天下午缺人。'); } else if(c===2){ add('t',5); S.log.push('晨會先講冷藏庫'); yield say('','人比數字先。'); } else { add('s',4); add('t',3); S.flags.feeHuman=true; S.log.push('晨會先講 15 元話術'); yield say('','345 元。兩張退卡。你把這兩個數字寫在同一行。'); } }},
+  {tgt:{npc:'xun'},hint:'晨會，吧台邊',pre:()=>{S.npcs.xun={x:2,y:3,dir:'d'};S.npcs.zhe={x:5,y:3,dir:'d'};},scene:function*(){
+    setTime(495); yield say('你','「[[晨會]]兩分鐘。冷藏庫維修幾點？」'); yield say('小薰','「11 點。牛奶在前場。」');
+    const c=yield say('','阿哲站在旁邊，手裡的鋼杯還在滴水。你要問誰「可頌為什麼塌」？',['問阿哲：「昨天可頌驗收時溫度多少？」','當眾說：「報廢十顆，太多。」','晨會後私下問阿哲']);
+    if(c===0){ add('t',5); add('f',5); S.log.push('晨會問驗收溫度'); yield say('阿哲','「……8 度。我收了。」他說得很小聲。你說：「下次拒收，我扛。」'); }
+    else if(c===1){ add('t',-12); S.log.push('晨會當眾點報廢'); yield say('','沒有人說話。阿哲的鋼杯不滴水了。'); }
+    else { add('t',8); S.log.push('私下問阿哲'); yield say('阿哲','晨會後他自己來找你。「是我收的。」你說下次拒收，你扛。',null,5); }
+    const d=yield say('小薰','「15 元那個，客人問為什麼，我們要怎麼回？總部的 Q&A 六行。」',['「[[LATTE]]。先聽，再講補水免費。不要念 Q&A。」','「念 Q&A，總部要求的。」','「叫他們打客服。」']);
+    if(d===0){ add('t',8); add('s',5); S.flags.feeHuman=true; S.log.push('晨會教 LATTE 應對 15 元'); yield say('小薰','「補水免費、少冰免費、補奶 15。」她重複一次。「這三句我可以背。」'); }
+    else if(d===1){ add('s',-5); add('t',-3); S.flags.feeScript=true; yield say('小薰','「六行。」她沒再說什麼。'); }
+    else { add('s',-8); add('t',-5); yield say('小薰','「客服打不通。昨天有客人在店裡打了二十分鐘。」'); } }},
+  {tgt:{obj:'D'},hint:'米亞的試用期評估',pre:()=>{S.npcs.mia={x:9,y:3,dir:'d'};},scene:function*(){
+    setTime(540); const c=yield say('人事表','米亞[[試用期]]第 2 個月評估。她遲到過一次，拿錯牛奶一次，燙傷一次。奶泡進步很多。',['寫具體：「能獨立顧牛奶站，拿瓶前需確認。遲到一次已談。」','寫「待觀察」','寫「表現良好」']);
+    if(c===0){ add('t',10); S.log.push('試用期評估寫具體'); yield say('','具體的評估，三個月後她自己也看得懂。',null,8); } else if(c===1){ add('t',-5); yield say('','待觀察等於沒寫。',null,2); } else { add('t',-3); yield say('','良好不是評估，是形容詞。',null,2); }
+    const d=yield say('人事表','下一欄：「[[咖啡品嚐]]認證」。她還沒做。',['今天下午請小薰帶她做','下個月再說','你自己帶']);
+    if(d===0){ add('t',4); yield say('','小薰是店裡唯一的黑圍裙。這件事她做得比你好。',null,2); } else if(d===2){ add('t',6); add('q',2); yield say('','你帶了。聞、啜、品、描述。米亞說「像外婆家的午後」。你把這句寫進評估表。',null,15); } else yield say('','下個月。她下個月會再問一次。',null,0); }},
+  {tgt:{obj:'R'},hint:'區經理傳訊',scene:function*(){
+    setTime(600); yield say('吳區經（訊息）','「下午兩點巡店。準備：清潔表、溫度紀錄、現金表、上月人事異動、客製化服務費收取紀錄。」');
+    const c=yield say('','',['回：「收到。另外冷藏庫上週故障、昨夜報廢，我會先說。」','回：「收到。」','回：「收到。客製化那筆，門市有兩次沒收，我會說明。」']);
+    if(c===0){ add('t',8); S.flags.preempt=true; S.log.push('主動先告訴區經理壞消息'); yield say('吳區經','「好。」',null,1); } else if(c===2){ add('t',10); S.flags.preempt=true; S.flags.feeWaived=(S.flags.feeWaived||0)+1; S.log.push('主動報告沒收 15 元的兩次'); yield say('吳區經','「兩次而已？」你看不出來他是什麼意思。',null,1); } else { add('t',-3); yield say('','你把三本紀錄放到桌上。還有三個小時。',null,2); } }},
+  {tgt:{obj:'E'},hint:'10:30，你去吧台站一下',pre:()=>{S.npcs.cust={x:5,y:6,dir:'u'};},scene:function*(){
+    setTime(630); yield say('','店長站吧台，員工做得比較快，客人不知道為什麼。'); yield* orders([4,2]); yield* feeExplain('客人'); S.npcs.cust=null; }},
+  {tgt:{obj:'S'},hint:'休息十分鐘',scene:function*(){ setTime(660); yield* partnerDrink(); }},
+  {tgt:{npc:'xun'},hint:'11:00，維修來之前',pre:()=>{S.npcs.xun={x:4,y:3,dir:'d'};},scene:function*(){
+    setTime(690); const c=yield say('小薰','「店長，我想申請[[手沖比賽]]。區賽下個月。練習要用店裡的豆，可以嗎？」',['「可以。每天打烊後半小時，豆子記在訓練用量。」','「可以，但自己買豆。」','「下個月太忙。」']);
+    if(c===0){ add('t',10); S.flags.handdrip=true; S.log.push('支持小薰參加手沖比賽'); yield say('小薰','「謝謝。」她把黑圍裙的帶子重新綁了一次。這是她緊張的時候會做的事。',null,2); }
+    else if(c===1){ add('t',2); yield say('小薰','「好。」她會買。她會贏。然後她會記得是自己買的豆。',null,2); }
+    else { add('t',-10); yield say('小薰','「好。」她沒有再提。三個月後她提了離職。',null,1); } }},
+];
+SC.manager.noon=()=>[
+  {tgt:{obj:'T'},hint:'打卡',scene:function*(){ yield say('打卡機','嗶。12:00。[[區經理]] 14:00 到。',null,1); }},
+  {tgt:{obj:'E'},hint:'午餐潮，你也上站',pre:()=>{S.npcs.cust={x:5,y:6,dir:'u'};S.npcs.mia={x:9,y:3,dir:'d'};},scene:function*(){ setTime(735); yield say('12:15','你站上出餐。'); yield* orders([4,2]); S.npcs.cust=null; }},
+  {tgt:{obj:'R'},hint:'有人指名要店長',pre:()=>{S.npcs.cust={x:1,y:6,dir:'u'};},scene:function*(){ setTime(770); yield* latteComplaint('客人','「我是來退隨行卡的。櫃台說要扣 3%、等 14 個工作天。我存了八千。我只是想退我自己的錢。」');
+    const c=yield say('','',['「規定我改不了。但你的星星我幫你換成飲料，先換完再退，少扣一點。」','「規定就是這樣。」','「我幫你打客服，用店裡的電話。」']);
+    if(c===0){ add('s',6); add('t',3); S.log.push('退卡：先幫客人換星星'); yield say('客人','「……你是第一個這樣講的。」他換了四杯。然後還是退了。',null,8); } else if(c===1){ add('s',-8); yield say('客人','「我知道。我只是想聽一個人說這很怪。」他填了表。',null,4); } else { add('s',2); add('t',-3); yield say('','客服接通花了十一分鐘。你站在旁邊十一分鐘。客服說的跟你說的一樣。',null,12); }
+    S.npcs.cust=null; }},
+  {tgt:{npc:'qu'},hint:'14:00，區經理在門口',pre:()=>{S.npcs.qu={x:7,y:10,dir:'u'};},scene:function*(){
+    setTime(840); yield say('吳區經','「我先走一圈。」他看了洗手台、看了點心櫃的[[到期標籤]]、看了垃圾桶裡面。');
+    yield say('吳區經','「[[溫度紀錄]]。」他翻到上週：冷藏庫 7.8°C 那一頁。');
+    const c=yield say('','',['「上週壓縮機故障，當天移牛奶、報修，昨晚又停了一次，今早換了。」','「那天門沒關好。」']);
+    if(c===0){ add('t',10); add('f',5); S.log.push('對區經理如實說明冷藏庫'); yield say('吳區經','「報廢多少？」你說了數字。他點頭。「換了就好。」'); } else { add('t',-20); add('f',-10); S.flags.lied=true; S.log.push('對區經理說門沒關好'); yield say('吳區經','他翻到昨天那頁：9°C。「這天也是門？」'); }
+    const d=yield say('吳區經','「客製化服務費。你們店這週收了 23 筆，隔壁店 61 筆。為什麼？」',['「我們教夥伴先講補水免費。客人多半選水。」','「客人比較少。」','「有兩次沒收，是我批准的。客人拿到半杯。」']);
+    if(d===0){ add('t',6); add('s',4); S.flags.feeHuman=true; S.log.push('對區經理解釋補水優先'); yield say('吳區經','「……總部不會喜歡這個答案。」他停了一下。「我會。」'); }
+    else if(d===1){ add('t',-5); yield say('吳區經','「營收比隔壁高 4%。」他看著你。'); }
+    else { add('t',8); add('f',-2); S.flags.feeWaived=(S.flags.feeWaived||0)+2; S.log.push('對區經理承認沒收 15 元'); yield say('吳區經','「半杯。」他寫下來。「我會帶回去。你下次別寫在紀錄上。」你不知道這句是哪一種意思。'); }
+    const e=yield say('吳區經','「人事。三個月走了兩個，為什麼？」',['「排班太緊，晚班一個人關店。我需要多一個人力。」','「個人因素。」','「我在處理。」']);
+    if(e===0){ add('t',10); S.flags.askHead=true; S.log.push('跟區經理要人力'); yield say('吳區經','「人力成本你自己算。算得出來，我批。」'); } else if(e===1){ add('t',-10); yield say('吳區經','「兩個都個人因素？」'); } else { add('t',-5); yield say('吳區經','「處理什麼？」你沒有答案。'); }
+    S.npcs.qu=null; }},
+  {tgt:{obj:'D'},hint:'區經理走了，坐下來',scene:function*(){
+    setTime(930); yield say('15:30','辦公桌。你有三十分鐘。');
+    const c=yield say('','',['算人力：多一個晚班人力，每月成本、營收影響','先回昨天沒回的二十封信','去吧台幫忙']);
+    if(c===0){ add('t',8); S.log.push('算人力成本'); yield say('','每月 +38,000。晚班兩人，關店快四十分鐘，離職率……你寫下來，明天給區經理。',null,25); } else if(c===1){ add('s',2); yield say('','二十封，回了十二封。其中一封是總部的：「客製化服務費 Q&A 第二版」。七行。',null,25); } else { add('t',5); add('s',3); yield say('','米亞看到你來，奶泡打得比較小心。',null,20); } }},
+  {tgt:{obj:'S'},hint:'休息十分鐘',scene:function*(){ setTime(965); yield* partnerDrink(); }},
+  {tgt:{obj:'R'},hint:'一個穿西裝的人問「可以談一下嗎」',pre:()=>{S.npcs.cust={x:1,y:6,dir:'u'};},scene:function*(){
+    setTime(985); yield say('西裝','「我是隔壁大樓的。我們公司想每天訂四十杯，但要去冰補滿，不加 15。可以嗎？」');
+    const c=yield say('','',['「企業訂購另外算，我報給總部。」','「四十杯我做主，不加。」','「加 15 是規定。四十杯也是。」']);
+    if(c===0){ add('s',3); add('t',3); yield say('','總部三天後回：「企業訂購客製化依服務項目計價。」四十杯去了隔壁那家。',null,3); }
+    else if(c===1){ add('s',8); add('f',-5); S.flags.feeWaived=(S.flags.feeWaived||0)+1; S.flags.bigOrder=true; S.log.push('四十杯去冰補滿不加 15'); yield say('','四十杯。每天。你知道區經理下次巡店會問這 600 塊去哪了。',null,3); }
+    else { add('s',-6); yield say('西裝','「好。」他去了隔壁。隔壁補的是水。',null,2); }
+    S.npcs.cust=null; }},
+  {tgt:{npc:'xun'},hint:'跟小薰說今天的事',pre:()=>{S.npcs.xun={x:11,y:3,dir:'d'};},scene:function*(){
+    setTime(1020); yield say('小薰','「區經理怎麼說？」');
+    if(S.flags.askHead){ add('t',5); yield say('你','「人力可能會多一個。我在算。」小薰沒笑，但肩膀放下來了。'); } else yield say('你','「還好。」');
+    if(S.flags.bigOrder) yield say('小薰','「四十杯？明天 CS 要多備一箱。」她已經在算了。');
+    yield say('','你坐回辦公桌。報表上的數字沒變，但你知道它們背後的人今天怎麼過。',null,0); }},
+];
+SC.manager.evening=()=>[
+  {tgt:{obj:'T'},hint:'打卡',scene:function*(){ yield say('打卡機','嗶。18:00。今晚：排下週的班。',null,1); }},
+  {tgt:{obj:'D'},hint:'排班表',scene:function*(){
+    yield say('排班表','[[排班]]。下週：米亞說想減到每週三天；小薰這個月已經加班 32 小時；阿哲要週六休。');
+    const a=yield say('','米亞的三天：',['答應，她還在試用期，穩定比時數重要','不答應，缺人','答應，但晚班要上一天']);
+    if(a===0){ add('t',8); S.log.push('答應米亞減班'); } else if(a===1){ add('t',-8); S.log.push('不答應米亞減班'); } else { add('t',3); S.log.push('米亞減班換晚班'); }
+    const b=yield say('','小薰的 32 小時：',['下週不排她加班，你自己補兩個晚班','再排，她不會說不','問她']);
+    if(b===0){ add('t',10); S.flags.selfNight=true; S.log.push('自己補班讓小薰休息'); } else if(b===1){ add('t',-15); S.log.push('繼續排小薰加班'); } else { add('t',5); S.log.push('問小薰的意願'); yield say('小薰','「……我可以。」你看著她的眼睛，決定不排。',null,2); }
+    const c=yield say('','法定：連續工作四小時要休三十分鐘。週五早班排四個半小時，沒休息。',['改成兩班各三小時','就這樣，大家習慣了']);
+    if(c===0){ add('f',10); add('t',5); S.log.push('修正排班休息時間'); yield say('','多一個交接，少一個勞檢問題。',null,15); } else { add('f',-15); add('t',-5); S.log.push('排班違反休息規定'); yield say('','大家習慣了，直到有人不習慣。',null,5); }
+    if(S.flags.handdrip||DAY.flags.handdrip){ const d=yield say('','小薰的[[手沖比賽]]練習：打烊後半小時。排進去？',['排，寫「訓練」','不排，她自己喬']); if(d===0){ add('t',5); yield say('','你寫了「訓練」。這兩個字會出現在人力成本表上，區經理會問。你會答。',null,2); } } }},
+  {tgt:{obj:'E'},hint:'晚間人潮，缺人你就上',pre:()=>{S.npcs.cust={x:4,y:6,dir:'u'};},scene:function*(){ setTime(1140); yield say('19:00','晚班兩個人。你上牛奶站。'); yield* orders([0,1]); yield* feeExplain('客人'); S.npcs.cust=null; }},
+  {tgt:{obj:'R'},hint:'一個客人站在價目表前很久',pre:()=>{S.npcs.cust={x:1,y:6,dir:'u'};},scene:function*(){
+    setTime(1190); yield say('客人','「價目表上沒有寫去冰之後是多少。消保官不是說要寫？」');
+    const c=yield say('','',['「今天就寫。」拿麥克筆在價目表加一行','「總部還沒給版本。」','「大概七分滿。」']);
+    if(c===0){ add('s',6); add('f',6); add('t',2); S.flags.wroteVolume=true; S.log.push('手寫去冰容量在價目表上'); yield say('','你寫了：「去冰約 2/3 杯，補水免費，補奶 15。」字跟價錢一樣大。客人拍了。這張照片會傳。總部明天會打來。',null,5); }
+    else if(c===1){ add('s',-5); yield say('客人','「所以你們也在等。」他點頭。「我也等。」他沒點。',null,2); }
+    else { add('s',-3); add('f',-4); yield say('客人','「大概。」他點了一杯，去冰，量了。六分。',null,4); }
+    S.npcs.cust=null; }},
+  {tgt:{obj:'R'},hint:'結帳',scene:function*(){
+    setTime(1320); const c=yield say('收銀機','POS 更新到一半卡住。螢幕：「更新失敗 (0x81)」。現金抽屜打不開。',['打總部 IT 熱線，等','重開機，賭一把','用手機拍下螢幕，明天處理，現金明早再點']);
+    if(c===0){ add('f',5); add('t',-3); S.log.push('POS 故障：等 IT'); yield say('','熱線等了二十五分鐘。「請重開機。」',null,30); } else if(c===1){ add('s',5); S.log.push('POS 故障：重開機'); yield say('','重開。正常。',null,5); } else { add('f',-10); S.log.push('POS 故障：留明早'); yield say('','現金在抽屜裡過夜。',null,2); }
+    const d=yield say('收銀機','更新完的 POS 多了一個按鈕：「客製化服務費（去冰補奶）」。旁邊沒有「補水」的按鈕。',['跟總部回報：少一個免費的按鈕','不管，口頭教大家','自己在 POS 上做一個「補水 $0」的品項']);
+    if(d===0){ add('t',4); yield say('','總部回：「已轉相關單位。」',null,2); } else if(d===2){ add('s',6); add('t',5); S.flags.feeHuman=true; S.log.push('自己在 POS 加「補水 $0」'); yield say('','你做了一個 0 元品項。從明天起每一張單都看得到「補水 $0」。這是你今天對總部做的最小、也最大的事。',null,6); } else yield say('','口頭。口頭的東西三天後會變成四個版本。',null,1); }},
+  {tgt:{obj:'S'},hint:'休息十分鐘',scene:function*(){ setTime(1350); yield* partnerDrink(); }},
+  {tgt:{obj:'O'},hint:'走到門口',scene:function*(){
+    setTime(1380); yield say('23:00','你最後一個離開。門口的[[保全]]面板一顆[[黃燈]]：後門感應器電量低。');
+    const c=yield say('','',['現在打給保全公司','寫在明天的待辦']);
+    if(c===0){ add('f',5); S.log.push('保全黃燈當晚處理'); yield say('','對方說明早換電池。',null,5); } else { add('t',-2); S.log.push('保全黃燈寫待辦'); yield say('','待辦清單第 14 項。',null,0); }
+    yield say('','鐵捲門放下。你站在店門口看了一下招牌。燈還亮著，那是你忘了關的。你沒回去關。',null,0); }},
+];
+
+// ===================== steps engine =====================
+function swapSteps(i,j){ [S.steps[i],S.steps[j]]=[S.steps[j],S.steps[i]]; }
+function curStep(){ return S.steps[S.stepIdx]; }
+function targetTiles(step){
+  if(!step) return [];
+  if(step.tgt.npc){ const n=S.npcs[step.tgt.npc]; return n?[{x:n.x,y:n.y}]:[]; }
+  const out=[]; for(let y=0;y<H;y++) for(let x=0;x<W;x++) if(MAP[y][x]===step.tgt.obj) out.push({x,y}); return out;
+}
+function startStep(){ const st=curStep(); if(!st) return; if(st.pre) st.pre(); document.getElementById('taskTxt').textContent=st.hint; syncNpcs(); }
+function finishStep(){ S.stepIdx++; syncNpcs(); if(S.stepIdx>=S.steps.length){ endShift(); return; } startStep(); }
+function adjacentToTarget(){ const p=S.player; if(p.moving) return false; const st=curStep(); return targetTiles(st).some(t=>Math.abs(t.x-p.x)+Math.abs(t.y-p.y)===1||(st.tgt.npc&&Math.abs(t.x-p.x)<=1&&Math.abs(t.y-p.y)<=1)); }
+const FLAVOR={xun:['「先把清單上的做完。」','「看一下時間。」'],zhe:['「點心還在解凍，別催。」','「機台要拆我來。」'],mia:['「我會努力的！」','「蒸氣棒要擦，我記得。」'],boss:['「去忙吧。」'],zhang:['「……」他看著吧台後面的豆單。'],hao:['「我快下班了。」'],qu:['「嗯。」'],insp:['「請不要跟我聊天。」'],cust:['「請問我的好了嗎？」']};
+function interact(){
+  if(cur) return; const p=S.player; if(p.moving) return;
+  if(adjacentToTarget()){ const st=curStep(); const k=st.tgt.npc?'click':OBJ_SFX[st.tgt.obj]; if(k&&SFX[k]) SFX[k](); play(st.scene(), finishStep); return; }
+  for(const id in S.npcs){ const n=S.npcs[id]; if(n&&Math.abs(n.x-p.x)<=1&&Math.abs(n.y-p.y)<=1){ const lines=FLAVOR[id]||['「……」']; play((function*(){ yield say(PEOPLE[id].name, lines[Math.floor(Math.random()*lines.length)]); })(), null); return; } }
+  toast('走近頭上有「！」的人或機台，再按空白鍵。');
+}
+let toastT=null; function toast(t){ const el=document.getElementById('toast'); el.textContent=t; el.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove('on'),1800); }
+
+// ===================== movement =====================
+function occupied(x,y){ for(const id in S.npcs){ const n=S.npcs[id]; if(n&&n.x===x&&n.y===y) return true; } return false; }
+function bfs(from,goals){
+  const key=(x,y)=>y*W+x; const goal=new Set(goals.map(g=>key(g.x,g.y))); if(goal.has(key(from.x,from.y))) return [];
+  const prev=new Map(); const q=[from]; prev.set(key(from.x,from.y),null);
+  while(q.length){ const c=q.shift(); for(const [dx,dy] of [[0,-1],[0,1],[-1,0],[1,0]]){ const nx=c.x+dx,ny=c.y+dy,k=key(nx,ny); if(!passable(nx,ny)||occupied(nx,ny)||prev.has(k)) continue; prev.set(k,c); if(goal.has(k)){ const path=[]; let cx={x:nx,y:ny}; while(cx&&!(cx.x===from.x&&cx.y===from.y)){ path.unshift(cx); cx=prev.get(key(cx.x,cx.y)); } return path; } q.push({x:nx,y:ny}); } }
+  return null;
+}
+function goTo(x,y){ if(cur) return; const p=S.player; const path=bfs({x:p.x,y:p.y},[{x,y}]); if(path) p.path=path; }
+function goToTarget(){ if(cur) return; const p=S.player; const goals=[]; targetTiles(curStep()).forEach(t=>{ for(const [dx,dy] of [[0,-1],[0,1],[-1,0],[1,0]]){ const x=t.x+dx,y=t.y+dy; if(passable(x,y)&&!occupied(x,y)) goals.push({x,y}); } }); const path=bfs({x:p.x,y:p.y},goals); if(path) p.path=path; else toast('過不去，換條路。'); }
+function tryStep(dx,dy){ if(cur) return; const p=S.player; if(p.moving) return; p.path=[]; p.dir=dx<0?'l':dx>0?'r':dy<0?'u':'d'; const nx=p.x+dx,ny=p.y+dy; if(passable(nx,ny)&&!occupied(nx,ny)) p.path=[{x:nx,y:ny}]; }
+const keys={};
+window.addEventListener('keydown',e=>{
+  if(document.getElementById('game').hidden) return; const k=e.key.toLowerCase();
+  if(COVER){ if(k===' '||k==='enter'){ e.preventDefault(); auInit(); leaveCover(); } return; }
+  if(['arrowup','arrowdown','arrowleft','arrowright','w','a','s','d',' '].includes(k)) e.preventDefault();
+  if(cur){ if(k===' '||k==='enter'){ const b=chEl.querySelector('button.next'); if(b) b.click(); } else if(/^[1-4]$/.test(k)){ const bs=chEl.querySelectorAll('button:not(.next)'); const b=bs[Number(k)-1]; if(b) b.click(); } return; }
+  if(k===' '||k==='enter'){ interact(); return; }
+  keys[k]=true;
+});
+window.addEventListener('keyup',e=>{ keys[e.key.toLowerCase()]=false; });
+function pollKeys(){ if(keys.arrowup||keys.w) tryStep(0,-1); else if(keys.arrowdown||keys.s) tryStep(0,1); else if(keys.arrowleft||keys.a) tryStep(-1,0); else if(keys.arrowright||keys.d) tryStep(1,0); }
+document.querySelectorAll('.dpad button').forEach(b=>{ const [dx,dy]=b.dataset.d.split(',').map(Number); let iv=null; const start=e=>{ e.preventDefault(); tryStep(dx,dy); iv=setInterval(()=>tryStep(dx,dy),120); }; const stop=()=>{ clearInterval(iv); iv=null; }; b.addEventListener('pointerdown',start); b.addEventListener('pointerup',stop); b.addEventListener('pointercancel',stop); b.addEventListener('pointerleave',stop); });
+document.getElementById('eBtn').onclick=()=>{ if(cur){ const b=chEl.querySelector('button.next'); if(b) b.click(); } else interact(); };
+document.getElementById('goBtn').onclick=()=>{ S.flags.autoGo=true; goToTarget(); };
+
+// ===================== 3D =====================
+const cv=document.getElementById('cv');
+let renderer,scene,camera,floorMesh,playerG,npcG={},marker,ambient,sunLight,lampLights=[];
+const matCache={};
+const mat=(c,o={})=>{ const k=c+JSON.stringify(o); if(!matCache[k]){ const m=new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.85,metalness:.05},o)); m.color.convertSRGBToLinear(); if(o.emissive) m.emissive.convertSRGBToLinear(); matCache[k]=m; } return matCache[k]; };
+const box=(w,h,d,c,x,y,z,o)=>{ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c,o)); m.position.set(x,y,z); m.castShadow=true; m.receiveShadow=true; return m; };
+const cyl=(r,h,c,x,y,z,o,rt=r)=>{ const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,r,h,12),mat(c,o)); m.position.set(x,y,z); m.castShadow=true; m.receiveShadow=true; return m; };
+function textSprite(text,opts={}){
+  const c=document.createElement('canvas'); const size=opts.size||48; c.width=512; c.height=128; const g=c.getContext('2d');
+  g.font=`900 ${size}px 'Noto Sans TC', sans-serif`; g.textAlign='center'; g.textBaseline='middle';
+  if(opts.bg){ g.fillStyle=opts.bg; const w=g.measureText(text).width+36; g.fillRect(256-w/2,64-size*.7,w,size*1.4); }
+  g.lineWidth=6; g.strokeStyle='#120c08'; g.strokeText(text,256,64); g.fillStyle=opts.color||'#fff'; g.fillText(text,256,64);
+  const t=new THREE.CanvasTexture(c); t.minFilter=THREE.LinearFilter; const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthTest:false})); s.scale.set(3.2,0.8,1); s.renderOrder=10; return s;
+}
+function makePerson(col,label){
+  const g=new THREE.Group();
+  g.add(box(.18,.36,.18,'#2a2a2e',-.11,.18,0)); g.add(box(.18,.36,.18,'#2a2a2e',.11,.18,0));
+  g.add(box(.5,.5,.3,col.shirt,0,.6,0));
+  if(col.apron) g.add(box(.42,.5,.06,col.apron,0,.5,.17));
+  g.add(box(.42,.42,.4,col.skin,0,1.08,0));
+  g.add(box(.46,.14,.44,col.hair,0,1.3,0)); g.add(box(.46,.26,.08,col.hair,0,1.2,-.2));
+  const eye=mat('#1a1a1a'); const e1=new THREE.Mesh(new THREE.BoxGeometry(.06,.06,.02),eye); e1.position.set(-.1,1.1,.21); const e2=e1.clone(); e2.position.x=.1; g.add(e1,e2);
+  g.add(box(.3,.16,.2,col.shirt,-.33,.62,0)); g.add(box(.3,.16,.2,col.shirt,.33,.62,0));
+  if(label){ const s=textSprite(label,{size:44}); s.position.set(0,1.85,0); g.add(s); }
+  return g;
+}
+function buildFloorTexture(){
+  const c=document.createElement('canvas'); c.width=W*64; c.height=H*64; const g=c.getContext('2d'); g.scale(2,2);
+  for(let y=0;y<H;y++) for(let x=0;x<W;x++){ const px=x*32,py=y*32; const ch=MAP[y][x]; if(ch==='#'){ g.fillStyle='#1e3932'; g.fillRect(px,py,32,32); continue; }
+    if(isBack(x,y)||ch==='+'){ g.fillStyle='#b9b4aa'; g.fillRect(px,py,32,32); g.fillStyle='#cbc6bb'; g.fillRect(px,py,32,1); g.fillRect(px,py,1,32); g.fillStyle='#a39e94'; g.fillRect(px+16,py,1,32); g.fillRect(px,py+16,32,1); }
+    else { const alt=((x+(y>>1))%2)===0; g.fillStyle=alt?'#a67c52':'#9a7049'; g.fillRect(px,py,32,32); g.fillStyle='#7a5536'; g.fillRect(px,py+15,32,2); g.fillRect(px+(alt?6:20),py,2,15); g.fillRect(px+(alt?22:4),py+17,2,15); } }
+  const t=new THREE.CanvasTexture(c); t.magFilter=THREE.LinearFilter; t.minFilter=THREE.LinearMipMapLinearFilter; t.anisotropy=8; t.encoding=THREE.sRGBEncoding; return t;
+}
+function buildObj(ch,x,y){
+  const g=new THREE.Group(); const cx=x+.5, cz=y+.5;
+  const counter=()=>{ g.add(box(1,.9,1,'#1e3932',cx,.45,cz)); g.add(box(1,.08,1.04,'#3b2b22',cx,.94,cz)); g.add(box(1.02,.06,1.02,'#2f5e4e',cx,.72,cz)); };
+  switch(ch){
+    case '#': { const low = y===H-1 || x===0 || x===W-1 || x===13 || (y===6&&x>=13); if(!low) g.add(box(1,2.2,1,'#efe7d6',cx,1.1,cz)); g.add(box(1.02,.9,1.02,'#1e3932',cx,.45,cz)); g.add(box(1.02,.06,1.02,'#3b2b22',cx,.93,cz)); break; }
+    case 'C': counter(); break;
+    case 'R': counter(); g.add(box(.5,.4,.08,'#2b2f3a',cx,1.25,cz-.1)); g.add(box(.42,.3,.02,'#5fa8d3',cx,1.25,cz-.05,{emissive:'#2a6f9a',emissiveIntensity:.8})); g.add(box(.4,.12,.3,'#2b2f3a',cx,1.04,cz+.2)); break;
+    case 'P': counter(); g.add(box(.94,.6,.9,'#bfe0ea',cx,1.28,cz,{transparent:true,opacity:.35,roughness:.1})); g.add(box(.9,.03,.86,'#eef6f8',cx,1.0,cz)); [['#c9803d',-.3],['#e6b85c',0],['#8a4b2a',.3]].forEach(([c,o])=>g.add(box(.2,.12,.3,c,cx+o,1.08,cz))); break;
+    case 'E': { const left=MAP[y][x-1]!=='E'; g.add(box(1,.9,1,'#1e3932',cx,.45,cz)); g.add(box(1,.08,1.04,'#3b2b22',cx,.94,cz)); g.add(box(.98,.7,.75,'#c7c7cc',cx,1.33,cz,{metalness:.5,roughness:.35})); g.add(box(.98,.1,.75,'#e5e5ea',cx,1.73,cz,{metalness:.5,roughness:.3})); g.add(box(.9,.2,.1,'#2a2a2e',cx,1.5,cz+.4)); g.add(box(.3,.12,.2,'#55555c',cx-.2,1.1,cz+.45)); g.add(box(.3,.12,.2,'#55555c',cx+.25,1.1,cz+.45)); if(left){ g.userData.light=box(.1,.06,.03,'#e04b3f',cx-.35,1.5,cz+.46,{emissive:'#e04b3f',emissiveIntensity:1}); g.add(g.userData.light); } else g.add(cyl(.03,.5,'#9a9aa0',cx+.4,1.1,cz+.3,{metalness:.6})); break; }
+    case 'G': case 'g': g.add(box(1,.9,1,'#1e3932',cx,.45,cz)); g.add(box(1,.08,1.04,'#3b2b22',cx,.94,cz)); g.add(box(.4,.6,.45,'#3b3b40',cx,1.28,cz)); g.add(cyl(.22,.4,'#d2e6f0',cx,1.8,cz,{transparent:true,opacity:.4,roughness:.1},.26)); g.add(cyl(.17,.18,'#5a3a22',cx,1.72,cz)); { const l=box(.08,.05,.03,ch==='g'?'#e04b3f':'#7fd36a',cx,1.2,cz+.24,{emissive:ch==='g'?'#e04b3f':'#7fd36a',emissiveIntensity:1}); g.userData.light=l; g.add(l); } break;
+    case 'M': g.add(box(.9,1.5,.9,'#e9e9ec',cx,.75,cz)); g.add(box(.7,1.1,.04,'#8fc3e6',cx,.8,cz+.45,{transparent:true,opacity:.75,roughness:.2})); [-.2,0,.2].forEach(o=>g.add(box(.1,.3,.1,'#ffffff',cx+o,.7,cz+.3))); break;
+    case 'T': g.add(box(1,2.2,1,'#efe7d6',cx,1.1,cz)); g.add(box(1.02,.9,1.02,'#1e3932',cx,.45,cz)); g.add(box(.5,.4,.12,'#3a3a40',cx,1.4,cz+.55)); g.add(box(.36,.14,.02,'#2cff87',cx,1.46,cz+.62,{emissive:'#2cff87',emissiveIntensity:1.2})); break;
+    case 'F': g.add(box(.96,2.1,.96,'#a8adb3',cx,1.05,cz,{metalness:.6,roughness:.4})); g.add(box(.08,.6,.05,'#4a4f55',cx-.3,1.1,cz-.5)); if(MAP[y-1][x]!=='F'){ const d=box(.4,.16,.03,'#0d1a22',cx+.1,1.6,cz-.5,{emissive:'#ff6b5a',emissiveIntensity:.8}); g.userData.light=d; g.add(d); } break;
+    case 'D': g.add(box(1,.08,.9,'#a8744b',cx,.75,cz)); g.add(box(.08,.75,.08,'#6f4b2a',cx-.42,.37,cz-.38)); g.add(box(.08,.75,.08,'#6f4b2a',cx+.42,.37,cz-.38)); g.add(box(.08,.75,.08,'#6f4b2a',cx-.42,.37,cz+.38)); g.add(box(.08,.75,.08,'#6f4b2a',cx+.42,.37,cz+.38)); g.add(box(.3,.02,.25,'#f1e9d8',cx-.2,.8,cz+.1)); g.add(box(.4,.3,.04,'#2b2f3a',cx+.2,.98,cz-.2)); g.add(box(.34,.22,.01,'#4a79a8',cx+.2,.98,cz-.17,{emissive:'#4a79a8',emissiveIntensity:.5})); break;
+    case 'S': g.add(box(1,.85,.9,'#b9bec4',cx,.42,cz,{metalness:.6,roughness:.35})); g.add(box(.7,.1,.6,'#6f7b86',cx,.84,cz)); g.add(cyl(.03,.3,'#d8dce0',cx,1.0,cz-.3,{metalness:.7})); break;
+    case 't': { const l=MAP[y][x-1]==='t', u=MAP[y-1][x]==='t'; if(!l&&!u){ g.add(cyl(.9,.06,'#5a3f2e',cx+.5,.72,cz+.5)); g.add(cyl(.08,.7,'#1b1b1b',cx+.5,.35,cz+.5)); g.add(cyl(.5,.04,'#1b1b1b',cx+.5,.02,cz+.5)); g.add(cyl(.09,.14,'#f5f3ee',cx+.3,.82,cz+.35)); g.add(cyl(.095,.03,'#00704a',cx+.3,.84,cz+.35)); [[cx+.5,cz-.5],[cx+.5,cz+1.5],[cx-.5,cz+.5],[cx+1.5,cz+.5]].forEach(([px,pz])=>{ g.add(box(.4,.06,.4,'#2f5e4e',px,.42,pz)); g.add(box(.4,.4,.06,'#1e3932',px,.62,pz+(pz<cz+.5?-.17:pz>cz+1?.17:0))); }); } break; }
+    case 'O': g.add(box(1,.9,.12,'#1e3932',cx,.45,cz+.5)); g.add(box(.08,2.2,.12,'#1e3932',cx-.46,1.1,cz+.5)); g.add(box(.08,2.2,.12,'#1e3932',cx+.46,1.1,cz+.5)); g.add(box(.8,1.9,.04,'#9ccbe0',cx,1.0,cz+.5,{transparent:true,opacity:.5,roughness:.1})); g.add(box(.04,1.9,.06,'#3b2a23',cx,1.0,cz+.5)); break;
+    case '+': g.add(box(.12,1.2,1,'#1e3932',cx-.44,.6,cz)); g.add(box(.12,1.2,1,'#1e3932',cx+.44,.6,cz)); break;
+  }
+  return g;
+}
+const objLights={};
+function init3D(){
+  renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'}); renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2)); renderer.physicallyCorrectLights=false; renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap; renderer.outputEncoding=THREE.sRGBEncoding; renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=.95;
+  scene=new THREE.Scene(); scene.background=new THREE.Color(0x0b1a16);
+  camera=new THREE.PerspectiveCamera(34,16/9,.1,100);
+  ambient=new THREE.HemisphereLight(0xfff4e0,0x2a3a30,.75); scene.add(ambient);
+  sunLight=new THREE.DirectionalLight(0xffe8c8,.7); sunLight.position.set(6,14,8); sunLight.castShadow=true; sunLight.shadow.mapSize.set(4096,4096); sunLight.shadow.radius=3; sunLight.shadow.camera.left=-14; sunLight.shadow.camera.right=14; sunLight.shadow.camera.top=14; sunLight.shadow.camera.bottom=-14; sunLight.shadow.bias=-.0008; scene.add(sunLight);
+  [[4,2.4,2.5],[9,2.4,2.5],[16,2.4,3],[5,2.4,9],[14,2.4,9]].forEach(([x,y,z])=>{ const l=new THREE.PointLight(0xffb067,.9,8,2); l.position.set(x,y,z); scene.add(l); lampLights.push(l); const b=new THREE.Mesh(new THREE.SphereGeometry(.08,8,8),new THREE.MeshBasicMaterial({color:0xffd9a0})); b.position.set(x,y,z); scene.add(b); const cord=new THREE.Mesh(new THREE.CylinderGeometry(.01,.01,2.2-y+1.4,4),new THREE.MeshBasicMaterial({color:0x111111})); cord.position.set(x,y+(2.2-y+1.4)/2,z); scene.add(cord); });
+  floorMesh=new THREE.Mesh(new THREE.PlaneGeometry(W,H),new THREE.MeshStandardMaterial({map:buildFloorTexture(),roughness:.9})); floorMesh.rotation.x=-Math.PI/2; floorMesh.position.set(W/2,0,H/2); floorMesh.receiveShadow=true; scene.add(floorMesh);
+  for(let y=0;y<H;y++) for(let x=0;x<W;x++){ const ch=MAP[y][x]; if(ch==='.') continue; const g=buildObj(ch,x,y); if(g.userData.light) objLights[ch+x+','+y]=g.userData.light; scene.add(g); }
+  marker=textSprite('！',{size:96,color:'#ffd23f'}); marker.scale.set(1.4,1.4,1); scene.add(marker);
+  playerG=makePerson(ROLES.barista.skin,''); scene.add(playerG);
+}
+function resize3D(){ const r=cv.getBoundingClientRect(); if(!r.width) return; renderer.setSize(Math.round(r.width),Math.round(r.height),false); camera.aspect=r.width/r.height; camera.updateProjectionMatrix(); }
+window.addEventListener('resize',()=>{ if(renderer) resize3D(); });
+
+function syncNpcs(){
+  for(const id in npcG){ if(!S.npcs[id]){ scene.remove(npcG[id]); delete npcG[id]; } }
+  for(const id in S.npcs){ const n=S.npcs[id]; if(!n) continue; if(!npcG[id]){ npcG[id]=makePerson(PEOPLE[id],PEOPLE[id].name); scene.add(npcG[id]); } npcG[id].position.set(n.x+.5,0,n.y+.5); npcG[id].rotation.y=({u:Math.PI,d:0,l:-Math.PI/2,r:Math.PI/2})[n.dir||'d']; }
+}
+function setPlayerSkin(col){ scene.remove(playerG); playerG=makePerson(col,DAY.name); scene.add(playerG); }
+const camTarget=new THREE.Vector3(10,0,7), camOff=new THREE.Vector3(5.5,10.5,10.5); let coverT=0;
+function render3D(){
+  const p=S.player; const px=p.px+.5, pz=p.py+.5;
+  playerG.visible=!COVER; marker.visible=!COVER; playerG.position.set(px,0,pz); playerG.rotation.y=({u:Math.PI,d:0,l:-Math.PI/2,r:Math.PI/2})[p.dir];
+  const bob=p.moving?Math.abs(Math.sin(p.frame*.4))*.08:0; playerG.position.y=bob;
+  if(COVER){ coverT+=.0025; const a=Math.sin(coverT)*.25-.35; camTarget.lerp(new THREE.Vector3(7.5,.4,5),.05); camera.position.set(camTarget.x+Math.sin(a)*14,camTarget.y+8.5,camTarget.z+Math.cos(a)*14); camera.lookAt(camTarget); }
+  else { camTarget.lerp(new THREE.Vector3(clamp(px,6,W-6),0,clamp(pz,3.5,H-2.5)),.08); camera.position.copy(camTarget).add(camOff); camera.lookAt(camTarget); }
+  const st=curStep(); const tiles=(cur||COVER)?[]:targetTiles(st); if(tiles.length){ const t=tiles[0]; marker.visible=true; marker.position.set(t.x+.5,(st.tgt.npc?2.6:2.4)+Math.sin(performance.now()/180)*.12,t.y+.5); } else marker.visible=false;
+  const hour=(S.time%1440)/60; const day=clamp((hour-5.5)/2,0,1)*(1-clamp((hour-18)/3,0,1)); ambient.intensity=.6+.3*day; sunLight.intensity=.35+.55*day; sunLight.color.setHSL(.1,.5,.6+.25*day); lampLights.forEach(l=>l.intensity=1.0-.5*day);
+  const gl=objLights['g6,1']; if(gl){ const ok=S.flags.grinder==='fixed'||S.flags.grinder==='zhe'||S.role!=='barista'; gl.material=mat(ok?'#7fd36a':'#e04b3f',{emissive:ok?'#7fd36a':'#e04b3f',emissiveIntensity:1}); }
+  const fl=objLights['F18,1']; if(fl){ const ok=S.flags.fridge==='fixed'; fl.material=mat('#0d1a22',{emissive:ok?'#7fd36a':'#ff6b5a',emissiveIntensity:.9}); }
+  renderer.render(scene,camera);
+}
+let lastT=0;
+function update(now){
+  const dt=Math.min(.1,(now-lastT)/1000||0); lastT=now;
+  const p=S.player; if(COVER) return; if(!cur) pollKeys();
+  if(!p.moving&&p.path.length){ const n=p.path[0]; if(!passable(n.x,n.y)||occupied(n.x,n.y)) p.path=[]; else { p.moving=true; p.tx=n.x; p.ty=n.y; p.dir=n.x<p.x?'l':n.x>p.x?'r':n.y<p.y?'u':'d'; } }
+  if(p.moving){ const sp=6*dt; p.px+=Math.sign(p.tx-p.px)*Math.min(sp,Math.abs(p.tx-p.px)); p.py+=Math.sign(p.ty-p.py)*Math.min(sp,Math.abs(p.ty-p.py)); p.frame+=dt*40; if(Math.abs(p.px-p.tx)<1e-6&&Math.abs(p.py-p.ty)<1e-6){ p.px=p.tx; p.py=p.ty; p.x=p.tx; p.y=p.ty; p.moving=false; p.path.shift(); SFX.step(); if(!p.path.length&&S.flags.autoGo){ S.flags.autoGo=false; if(adjacentToTarget()) interact(); } } }
+}
+let raf=null; function loop(now){ if(!document.getElementById('game').hidden){ update(now||0); render3D(); } raf=requestAnimationFrame(loop); }
+const ray=new THREE.Raycaster(), mouse=new THREE.Vector2();
+cv.addEventListener('click',e=>{
+  if(cur||!renderer) return; const r=cv.getBoundingClientRect(); mouse.x=((e.clientX-r.left)/r.width)*2-1; mouse.y=-((e.clientY-r.top)/r.height)*2+1; ray.setFromCamera(mouse,camera);
+  const hit=ray.intersectObject(floorMesh)[0]; if(!hit) return; const x=Math.floor(hit.point.x), y=Math.floor(hit.point.z);
+  if(passable(x,y)&&!occupied(x,y)) goTo(x,y); else if(targetTiles(curStep()).some(t=>t.x===x&&t.y===y)){ S.flags.autoGo=true; goToTarget(); }
+});
+
+// ===================== screens / flow =====================
+let COVER=false;
+const scr=id=>{ ['home','game','end','codex'].forEach(s=>document.getElementById(s).hidden=(s!==id)); window.scrollTo(0,0); if(id==='game'&&renderer) resize3D(); };
+function showCover(){ COVER=true; if(!S) S=newShift('barista','morning'); S.npcs={xun:{x:4,y:3,dir:'d'},mia:{x:9,y:2,dir:'u'},zhe:{x:15,y:3,dir:'d'}}; if(!renderer){ init3D(); loop(); } syncNpcs(); scr('game'); resize3D(); document.getElementById('hud').hidden=true; document.getElementById('cover').hidden=false; document.getElementById('phone').hidden=true; document.getElementById('pageHint').hidden=true; document.getElementById('controls').style.display='none'; }
+function leaveCover(){ COVER=false; document.getElementById('cover').hidden=true; document.getElementById('hud').hidden=false; document.getElementById('pageHint').hidden=false; document.getElementById('controls').style.display=''; renderHome(); scr('home'); }
+document.getElementById('coverStart').onclick=()=>{ auInit(); leaveCover(); };
+document.querySelectorAll('.sndBtn').forEach(b=>{ b.textContent=AU.on?'聲音：開':'聲音：關'; b.onclick=e=>{ e.stopPropagation(); auInit(); auToggle(); }; });
+let sel={role:'barista',shift:'morning'};
+const played=loadJ('cafe24hr.played',{});
+function renderHome(){
+  const rl=document.getElementById('roleList'); rl.innerHTML='';
+  Object.entries(ROLES).forEach(([id,r])=>{ const b=document.createElement('button'); b.className='role'; b.setAttribute('aria-pressed',sel.role===id); const done=SHIFTS.filter(s=>played[id+'.'+s.id]).length; b.innerHTML=`<b>${r.name}</b><span>${r.desc}</span>${done?`<span class="done">已上過 ${done} / 3 個班</span>`:''}`; b.onclick=()=>{ sel.role=id; renderHome(); }; rl.appendChild(b); });
+  const sl=document.getElementById('shiftList'); sl.innerHTML='';
+  SHIFTS.forEach(s=>{ const b=document.createElement('button'); b.className='shift'; b.setAttribute('aria-pressed',sel.shift===s.id); b.innerHTML=`<small>${s.range}</small><b>${s.label}「${ROLES[sel.role].shifts[s.id]}」</b>${played[sel.role+'.'+s.id]?'<span class="done" style="color:var(--ok);font-size:.8rem">已上過</span>':''}`; b.onclick=()=>{ sel.shift=s.id; renderHome(); }; sl.appendChild(b); });
+  const ul=document.getElementById('peopleList'); ul.innerHTML='';
+  ROLES[sel.role].cast.forEach(([id,role])=>{ const p=PEOPLE[id]; const li=document.createElement('li'); const c=document.createElement('canvas'); c.width=32; c.height=32; c.className='sw'; const g=c.getContext('2d'); const r=(x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(x,y,w,h);}; r(9,12,14,11,p.shirt); if(p.apron) r(11,15,10,9,p.apron); r(10,2,12,11,p.skin); r(9,1,14,5,p.hair); r(12,7,2,2,'#1a1a1a'); r(18,7,2,2,'#1a1a1a'); r(10,22,4,6,'#2a2a2e'); r(18,22,4,6,'#2a2a2e'); li.appendChild(c); const d=document.createElement('div'); d.innerHTML=`<b>${p.name}</b><span>${role}</span>`; li.appendChild(d); ul.appendChild(li); });
+  const tick={morning:'06:00 · OPENING',noon:'12:00 · PEAK',evening:'22:00 · CLOSING'}[sel.shift];
+  document.getElementById('tickerTxt').textContent=`GRINDER-02 JAMMED · ${tick} ▸ 你`;
+}
+function pickShiftByClock(){ const h=new Date().getHours(); sel.shift=h<12?'morning':h<18?'noon':'evening'; }
+function startShift(role,shift){
+  if(!renderer){ init3D(); loop(); }
+  S=newShift(role,shift); DAY=DAY&&DAY.role===role?DAY:{role,name:'',log:[],shifts:0,flags:{}};
+  DAY.name=(document.getElementById('nameIn').value.trim()||'你'); saveJ('cafe24hr.name',DAY.name);
+  S.npcs={xun:{x:4,y:3,dir:'d'},zhe:{x:15,y:3,dir:'d'},mia:{x:10,y:3,dir:'d'}};
+  if(role==='lead'){ S.npcs={zhe:{x:15,y:3,dir:'d'}}; if(shift!=='morning') S.npcs.mia={x:10,y:3,dir:'d'}; }
+  if(role==='back'){ S.npcs={xun:{x:4,y:3,dir:'d'},mia:{x:10,y:3,dir:'d'}}; }
+  if(role==='manager'){ S.npcs={xun:{x:4,y:3,dir:'d'},mia:{x:10,y:3,dir:'d'},zhe:{x:15,y:3,dir:'d'}}; }
+  if(shift==='evening'||shift==='noon'){ S.npcs.zhe=undefined; delete S.npcs.zhe; }
+  const sh=SHIFTS.find(s=>s.id===shift);
+  document.getElementById('shiftTag').textContent=`${sh.label}・${ROLES[role].shifts[shift]}`; AU.mood=shift; auInit();
+  scr('game'); resize3D(); setPlayerSkin(ROLES[role].skin); updateClock(); syncNpcs();
+  if(sh.home){
+    document.getElementById('phone').hidden=false; document.getElementById('taskTxt').textContent='接電話'; marker.visible=false;
+    play(SC[role].night(), ()=>{ document.getElementById('phone').hidden=true; endShift(); });
+  } else {
+    document.getElementById('phone').hidden=true; S.steps=SC[role][shift](); const evs=pickEvents(role,shift,2); if(S.steps.length>5){ S.steps.splice(Math.min(3,S.steps.length-2),0,evs[0]); if(evs[1]) S.steps.splice(S.steps.length-2,0,evs[1]); } S.stepIdx=0; startStep();
+  }
+}
+function endShift(){ SFX.jingle();
+  played[S.role+'.'+S.shift]=true; saveJ('cafe24hr.played',played);
+  const m=S.metrics; const avg=Math.round((m.q+m.s+m.f+m.t)/4); const sh=SHIFTS.find(s=>s.id===S.shift); const r=ROLES[S.role];
+  DAY.log.push(...S.log); DAY.shifts++; const prevW=DAY.flags&&DAY.flags.feeWaived||0; DAY.flags=Object.assign(DAY.flags||{},S.flags); DAY.flags.feeWaived=prevW+(S.flags.feeWaived||0); DAY.sumF=(DAY.sumF||0)+m.f; DAY.sumT=(DAY.sumT||0)+m.t; DAY.lateMin=(DAY.lateMin||0)+Math.max(0,S.time-((S.role==='manager'&&S.shift==='morning')?690:sh.end));
+  document.getElementById('eShift').textContent=`${sh.label}「${r.shifts[S.shift]}」`;
+  document.getElementById('eRole').textContent=r.name; document.getElementById('eIn').textContent=fmt(S.inTime); document.getElementById('eOut').textContent=fmt(S.time);
+  const bars=document.getElementById('eBars'); bars.innerHTML='';
+  [['出杯品質','q'],['出餐速度','s'],['食安','f'],['團隊','t']].forEach(([l,k])=>{ const v=m[k]; const d=document.createElement('div'); d.className='bar'; d.innerHTML=`<span>${l}</span><div class="tr"><div class="fi ${v<40?'lo':v>=70?'hi':''}" style="width:${v}%"></div></div><span class="n">${v}</span>`; bars.appendChild(d); });
+  const verdict=avg>=80?'今天這家店是你的。':avg>=65?'穩穩的一班。':avg>=50?'撐過去了。':'明天再來一次。';
+  document.getElementById('eVerdict').textContent=verdict;
+  const lg=document.getElementById('eLog'); lg.innerHTML=''; S.log.forEach(t=>{ const li=document.createElement('li'); li.textContent=t; lg.appendChild(li); });
+  document.getElementById('eGloss').textContent=`行話圖鑑：${S.seen.size} / ${Object.keys(GLOSS).length} 個已解鎖`+(DAY.shifts>=3?'　・　三個班接起來了，這是完整的一天。':'');
+  const cm=document.getElementById('eComments'); cm.innerHTML=''; coworkerComments().forEach(([w,t])=>{ const li=document.createElement('li'); li.innerHTML=`<b>${w}</b>${t}`; cm.appendChild(li); });
+  const he=document.getElementById('eHidden'); he.innerHTML=''; he.hidden=true; if(DAY.shifts>=3){ const list=hiddenEndings(); if(list.length){ he.hidden=false; list.forEach(h=>{ const d=document.createElement('div'); d.className='hid'; d.innerHTML=`<small>隱藏結局</small><b>${h.name}</b><p>${h.text}</p>`; he.appendChild(d); }); } }
+  const nextIdx=SHIFTS.findIndex(s=>s.id===S.shift)+1; const nb=document.getElementById('nextBtn');
+  if(nextIdx<SHIFTS.length){ nb.hidden=false; nb.textContent=`接著上${SHIFTS[nextIdx].label}「${r.shifts[SHIFTS[nextIdx].id]}」`; nb.onclick=()=>startShift(S.role,SHIFTS[nextIdx].id); } else { nb.hidden=true; }
+  S.result=`cafe24hr｜咖啡廳打工人的一天\n${r.name}・${sh.label}「${r.shifts[S.shift]}」 ${DAY.name}\n${fmt(S.inTime)} 上班 → ${fmt(S.time)} 下班\n出杯品質 ${m.q}・出餐速度 ${m.s}・食安 ${m.f}・團隊 ${m.t}\n${verdict}\n同事說：${coworkerComments().map(([w,t])=>w+t).join(' ')}\n今天的決定：${S.log.join('、')||'（沒有特別的）'}`+(DAY.shifts>=3&&hiddenEndings().length?`\n隱藏結局：${hiddenEndings().map(h=>h.name).join('、')}`:'');
+  scr('end');
+}
+document.getElementById('startBtn').onclick=()=>{ DAY=null; startShift(sel.role,sel.shift); };
+document.getElementById('againBtn').onclick=()=>startShift(S.role,S.shift);
+document.getElementById('homeBtn').onclick=()=>{ renderHome(); scr('home'); };
+document.getElementById('copyBtn').onclick=function(){ const btn=this,t=S.result||''; const ok=()=>{ btn.textContent='已複製'; setTimeout(()=>btn.textContent='複製結算',1500); }; const fb=()=>{ const ta=document.createElement('textarea'); ta.value=t; ta.style.position='fixed'; ta.style.opacity='0'; document.body.appendChild(ta); ta.select(); try{ document.execCommand('copy'); ok(); }catch(e){ btn.textContent='請手動複製'; } setTimeout(()=>ta.remove(),100); }; if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok,fb); else fb(); };
+let codexFrom='home';
+function openCodex(from){ codexFrom=from; const seen=S?S.seen:new Set(loadJ('cafe24hr.seen',[])); const dl=document.getElementById('codexList'); dl.innerHTML=''; Object.keys(GLOSS).forEach(k=>{ const s=seen.has(k); const dt=document.createElement('dt'); dt.textContent=k; dt.className=s?'':'unseen'; const dd=document.createElement('dd'); dd.textContent=s?GLOSS[k]:'還沒在對話裡點到。'; dd.className=s?'':'unseen'; dl.appendChild(dt); dl.appendChild(dd); }); document.getElementById('codexCount').textContent=`已解鎖 ${seen.size} / ${Object.keys(GLOSS).length}。對話裡有虛線的詞，點一下就會收進來。`; scr('codex'); }
+document.getElementById('codexBtn').onclick=()=>openCodex('home');
+document.getElementById('codexBtn2').onclick=()=>openCodex('end');
+document.getElementById('codexBack').onclick=()=>scr(codexFrom);
+document.querySelectorAll('#fsSeg button').forEach(b=>b.onclick=()=>{ document.querySelectorAll('#fsSeg button').forEach(x=>x.setAttribute('aria-pressed',x===b)); const v=b.dataset.fs; if(v==='l') document.documentElement.removeAttribute('data-fs'); else document.documentElement.setAttribute('data-fs',v); saveJ('cafe24hr.fs',v); });
+(function(){ const v=loadJ('cafe24hr.fs','l'); const b=document.querySelector(`#fsSeg button[data-fs="${v}"]`); if(b) b.click(); try{ const n=localStorage.getItem('cafe24hr.name'); if(n) document.getElementById('nameIn').value=JSON.parse(n); }catch(e){} })();
+pickShiftByClock(); renderHome(); showCover();
+</script>
+
+</body>
+</html>
